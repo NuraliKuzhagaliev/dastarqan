@@ -1,6 +1,6 @@
 import React from "react";
 import styles from "./Dastarqan.module.css";
-import type { DinnerTable } from "../../cards/types";
+import type { DinnerTable, Seat } from "../../cards/types";
 import { guestLabel } from "./labels";
 
 const SIZE = 200;
@@ -8,6 +8,12 @@ const CENTER = SIZE / 2;
 const ORBIT = 78;
 const RING = 46;
 const LENGTH = 2 * Math.PI * RING;
+
+/** Every address starts alike, so a guest without a name is told by the last letter of theirs, as the list shows it. */
+const initial = (seat: Seat, contact?: string): string =>
+  guestLabel(seat, contact)
+    .at(contact || seat.name ? 0 : -1)!
+    .toUpperCase();
 
 type RoundTableProps = { table: DinnerTable; contactOf: Map<string, string> };
 
@@ -41,7 +47,7 @@ const RoundTable: React.FC<RoundTableProps> = ({ table, contactOf }) => {
           <g key={seat.seat} className={`${styles.chair} ${styles[seat.state]}`}>
             <circle cx={x} cy={y} r={18} />
             <text x={x} y={y + 5}>
-              {guestLabel(seat, contactOf.get(seat.address)).charAt(0).toUpperCase()}
+              {initial(seat, contactOf.get(seat.address))}
             </text>
           </g>
         );

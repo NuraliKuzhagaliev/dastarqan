@@ -97,7 +97,7 @@ const Dastarqan: React.FC<CardSendProps> = (sendProps) => {
   return (
     <Screen title={t("dastarqan.title")} aside={actions}>
       {!!trouble && <AlertBanner tone="danger">{trouble}</AlertBanner>}
-      {send.waitingForMixnet && <AlertBanner tone="info">{t("shield.nym-wait")}</AlertBanner>}
+      {send.waitingForMixnet && <AlertBanner tone="info">{t("dastarqan.nym-wait")}</AlertBanner>}
       {send.busy && <AlertBanner tone="info">{t("sendscreen.calculating-fee")}</AlertBanner>}
       {!!desk && !desk.namesKnown && <AlertBanner tone="warning">{t("dastarqan.names-offline")}</AlertBanner>}
       {!desk && !!error && <AlertBanner tone="warning">{t("dastarqan.unreadable")}</AlertBanner>}

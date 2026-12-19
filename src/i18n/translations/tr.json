@@ -1509,6 +1509,7 @@
     "new-name-hint": "Bu ad kişilerinizde yok. Her harfini denetleyin.",
     "seat-arriving": "Yolda",
     "refused-name-moved": "Bir konuğun adı başka adrese taşındı. Yeniden yazın.",
-    "own-names-unknown": "Adlarınıza şu an bakılamıyor; cüzdan adresiyle imzalar."
+    "own-names-unknown": "Adlarınıza şu an bakılamıyor; cüzdan adresiyle imzalar.",
+    "nym-wait": "Nym mixnet bekleniyor. Hazır olunca onay penceresi açılır."
   }
 }

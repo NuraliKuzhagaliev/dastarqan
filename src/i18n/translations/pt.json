@@ -1509,6 +1509,7 @@
     "new-name-hint": "Este nome não está nos seus contatos. Confira cada letra.",
     "seat-arriving": "Chegando",
     "refused-name-moved": "O nome de um convidado mudou de endereço. Digite-o de novo.",
-    "own-names-unknown": "Agora não é possível consultar seus nomes, então a carteira assina com o endereço."
+    "own-names-unknown": "Agora não é possível consultar seus nomes, então a carteira assina com o endereço.",
+    "nym-wait": "Aguardando a mixnet Nym. A confirmação abrirá quando ela estiver pronta."
   }
 }
