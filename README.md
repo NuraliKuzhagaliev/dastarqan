@@ -99,6 +99,7 @@ Create a **testnet** wallet in each, then open _Dastarqan_ in the side menu.
 ## 6. Testing
 
 ```bash
+node scripts/generate-swapkit-secrets.js       # once: writes a placeholder that Zingo's swap code imports
 node --test public/cards/test/*.test.mjs       # the library and the main process side
 node scripts/test.js --watchAll=false          # the screens, and Zingo PC's own tests
 npx tsc --noEmit
