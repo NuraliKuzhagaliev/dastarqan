@@ -5,6 +5,8 @@ import type { Desk } from "./types";
 
 /** How soon the desk is read again while the name registry has not answered. */
 const RETRY_MS = 10_000;
+/** How soon a read goes on that left cards unjudged. */
+const GO_ON_MS = 500;
 
 /**
  * The wallet's cards, read again whenever its transfers change. Until the first answer `desk` is null; a failed read
@@ -42,11 +44,13 @@ export function useCards(): { desk: Desk | null; error: string; reload: () => vo
 
   const reload = useCallback(() => setRound((n) => n + 1), []);
   const waiting = !!error || (!!desk && !desk.namesKnown);
+  const unfinished = !!desk && !desk.complete;
   useEffect(() => {
-    if (!waiting) return;
-    const timer = setTimeout(reload, RETRY_MS);
+    if (!waiting && !unfinished) return;
+    const timer = setTimeout(reload, waiting ? RETRY_MS : GO_ON_MS);
     return () => clearTimeout(timer);
-  }, [waiting, round, reload]);
+    // `desk` is new after every read, so the next one is planned only when the last has answered.
+  }, [waiting, unfinished, desk, round, reload]);
 
   return { desk, error, reload };
 }

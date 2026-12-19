@@ -1453,7 +1453,7 @@
     "unproven": "Não provado que seja {name}",
     "unproven-nobody": "Autor não provado",
     "do-not-pay": "Quem enviou isto não provou que tem o endereço em nome do qual fala. Não pague.",
-    "unchecked-hint": "O registro de nomes não respondeu. Será consultado de novo em instantes.",
+    "unchecked-hint": "Será verificado de novo em instantes: o registro de nomes não respondeu ou há muitos cartões.",
     "stranger-hint": "Quem enviou tem este endereço, mas você não o salvou. Confirme de quem ele é.",
     "among": "um de {n} convidados",
     "just-you": "só você",

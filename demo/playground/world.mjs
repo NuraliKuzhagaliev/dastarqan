@@ -128,6 +128,7 @@ export function createWorld() {
     invoke: async (name, channel, ...args) => {
       const desk = desks[name];
       if (channel === "cards:read") return desk.read(...args);
+      if (channel === "cards:names-hold") return desk.namesHold(...args);
       if (channel === "cards:new-table") return desk.newTable(...args);
       if (channel === "cards:pay-request") return desk.payRequest(...args);
       if (channel === "cards:write-message") return desk.writeMessage(...args);

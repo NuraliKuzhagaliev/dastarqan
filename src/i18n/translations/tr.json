@@ -1453,7 +1453,7 @@
     "unproven": "{name} olduğu kanıtlanmadı",
     "unproven-nobody": "Yazan kanıtlanmadı",
     "do-not-pay": "Bunu gönderen, adına konuştuğu adresin sahibi olduğunu kanıtlamadı. Ödemeyin.",
-    "unchecked-hint": "İsim kaydı yanıt vermedi. Birazdan yeniden sorulacak.",
+    "unchecked-hint": "Birazdan yeniden denetlenecek: ad kaydı yanıt vermedi ya da çok fazla kart var.",
     "stranger-hint": "Gönderen bu adresin sahibi, ama adres kişilerinizde yok. Kime ait olduğundan emin olun.",
     "among": "{n} konuktan biri",
     "just-you": "yalnızca siz",

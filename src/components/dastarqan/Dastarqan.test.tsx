@@ -22,6 +22,7 @@ const CARD = `Dinner\nzcard1.${"x".repeat(50)}.${"y".repeat(171)}`;
 const emptyDesk: Desk = {
   me: { names: ["aliya"], address: ALIYA },
   namesKnown: true,
+  complete: true,
   tables: [],
   requests: [],
   messages: [],
@@ -49,7 +50,7 @@ const mainSays = (desk: Partial<Desk> | { reason: string }, answers: Record<stri
       ? "reason" in desk
         ? { ok: false, ...desk }
         : { ok: true, ...emptyDesk, ...desk }
-      : answers[channel],
+      : ({ "cards:names-hold": { ok: true, holds: true }, ...answers } as Record<string, unknown>)[channel],
   );
 
 const sendTransaction = jest.fn();
@@ -138,11 +139,41 @@ describe("Dastarqan", () => {
     });
 
     it("stops when the name points elsewhere by now", async () => {
-      mainSays({ requests: [request] }, { ...answers, "zns:resolve": { ok: true, address: BOLAT } });
+      mainSays({ requests: [request] }, { ...answers, "cards:names-hold": { ok: true, holds: false } });
       show();
       await pay();
       expect(await screen.findByText(/This name has moved/)).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Pay" })).toBeEnabled();
+    });
+
+    it("asks the names again after waiting for the mixnet, and once more on confirming", async () => {
+      const now = { ...answers, "cards:names-hold": { ok: true, holds: true } };
+      mainSays({ requests: [request] }, now);
+      show();
+      await pay();
+      const dialog = await confirmation();
+      now["cards:names-hold"] = { ok: true, holds: false };
+      mainSays({ requests: [request] }, now);
+      fireEvent.click(within(dialog).getAllByRole("button").at(-1)!);
+      expect(await screen.findByText(/This name has moved/)).toBeInTheDocument();
+      expect(sendTransaction).not.toHaveBeenCalled();
+    });
+
+    it("keeps the forms shut while the names are asked again", async () => {
+      let answer: (value: unknown) => void = () => undefined;
+      mainSays({ requests: [request] }, { ...answers, "cards:names-hold": new Promise((done) => (answer = done)) });
+      show();
+      await pay();
+      await waitFor(
+        () => expect(invoke).toHaveBeenCalledWith("cards:names-hold", expect.anything(), expect.anything()),
+        {
+          timeout: 3000,
+        },
+      );
+      expect(screen.getByRole("button", { name: "Split a bill" })).toBeDisabled();
+      await act(async () => answer({ ok: true, holds: true }));
+      expect(await confirmation()).toBeInTheDocument();
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
     });
 
     it("says when there is not enough money", async () => {

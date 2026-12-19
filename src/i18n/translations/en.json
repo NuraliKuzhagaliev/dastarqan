@@ -1453,7 +1453,7 @@
     "unproven": "Not proven to be {name}",
     "unproven-nobody": "Author not proven",
     "do-not-pay": "Whoever sent this did not prove that they hold the address they speak for. Do not pay.",
-    "unchecked-hint": "The name registry has not answered. It is asked again in a moment.",
+    "unchecked-hint": "It is checked again in a moment: the name registry has not answered, or there are many cards.",
     "stranger-hint": "The sender holds this address, but you have not saved it. Make sure you know whose it is.",
     "among": "one of {n} guests",
     "just-you": "only you",

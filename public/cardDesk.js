@@ -17,6 +17,8 @@ const REASONS = new Set([
 ]);
 const NAMES_PAGE = 500;
 const NAMES_DEADLINE_MS = 8_000;
+/** How long one read may judge cards. With more of them, the next read goes on. */
+const READ_BUDGET_MS = 3_000;
 const MAX_NAMES = 50_000;
 
 /** Fails when `work` takes too long: the wallet's cards are shown without the registry, as not checked. */
@@ -76,9 +78,9 @@ function createCardDesk({
   }
 
   /** The whole list of names, so that the registry does not learn which of them matter to this wallet. */
-  async function allNames(chain) {
+  async function allNames(chain, { fresh = false } = {}) {
     const held = nameLists.get(chain);
-    if (held && Date.now() - held.at < namesTtlMs) return held.names;
+    if (!fresh && held && Date.now() - held.at < namesTtlMs) return held.names;
     const client = getClient(chain);
     if (!client) throw new Error("names-unavailable");
     const names = await withDeadline(downloadNames(client), namesDeadlineMs);
@@ -112,12 +114,20 @@ function createCardDesk({
       if (!names) throw new Error("names-unavailable");
       return names.get(name) ?? null;
     };
-    const wallet = await readWallet({ transfers, identity, resolveName });
+    const wallet = await readWallet({ transfers, identity, resolveName, budgetMs: READ_BUDGET_MS });
     return {
       ...wallet,
       me: { names: names ? ownNames(names, addresses) : [], address: addresses[0] ?? "" },
       namesKnown: !!names,
     };
+  }
+
+  /** Whether the names still point where prepared cards go, by a list downloaded for this very question. */
+  async function namesHold(chain, { rows }) {
+    const named = rows.filter(({ name }) => name);
+    if (named.length === 0) return { holds: true };
+    const names = await allNames(chain, { fresh: true });
+    return { holds: named.every(({ name, address }) => names.get(name) === address) };
   }
 
   /** Who this wallet writes as: one of its own names, or its first address. */
@@ -231,6 +241,7 @@ function createCardDesk({
 
   return {
     read: answer(readDesk),
+    namesHold: answer(namesHold),
     newTable: answer(newTable),
     payRequest: answer(payRequest),
     writeMessage: answer(writeMessage),

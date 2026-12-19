@@ -244,10 +244,12 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
   // A contact saved from a ZNS name holds where the name pointed then. The
   // name is asked again here, so a payment follows the owner to a new address
   // and the confirmation says it did; a name nobody holds any more stops it.
-  const openModal = async () => {
+  /** `stillWanted` is asked after the names were looked up: whoever wanted this may have given up by then. */
+  const openModalIf = async (stillWanted: () => boolean) => {
     setCheckingNames(true);
     const { checks, moved, gone } = await recheckZnsContacts(rows, addressBook, serverChainName);
     setCheckingNames(false);
+    if (!stillWanted()) return;
     // The confirmation says so in place of the review, and offers no send.
     setGoneNames(gone);
     if (gone.length > 0) {
@@ -266,6 +268,8 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
     setZnsChecks(checks);
     setModalIsOpen(true);
   };
+
+  const openModal = () => openModalIf(() => true);
 
   const closeModal = () => {
     setModalIsOpen(false);
@@ -302,6 +306,7 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
     checkingNames,
     modalIsOpen,
     openModal,
+    openModalIf,
     closeModal,
     znsChecks,
     goneNames,

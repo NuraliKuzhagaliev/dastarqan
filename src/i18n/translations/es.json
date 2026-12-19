@@ -1453,7 +1453,7 @@
     "unproven": "No se probó que sea {name}",
     "unproven-nobody": "Autor sin probar",
     "do-not-pay": "Quien envió esto no probó que tiene la dirección en cuyo nombre habla. No pagues.",
-    "unchecked-hint": "El registro de nombres no respondió. Se preguntará de nuevo en un momento.",
+    "unchecked-hint": "Se comprobará de nuevo enseguida: el registro de nombres no respondió o hay muchas tarjetas.",
     "stranger-hint": "Quien envía tiene esta dirección, pero no la has guardado. Asegúrate de saber de quién es.",
     "among": "uno de {n} invitados",
     "just-you": "solo tú",

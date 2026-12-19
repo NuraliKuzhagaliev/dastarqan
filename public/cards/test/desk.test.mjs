@@ -36,12 +36,14 @@ function world(registry, { offline = () => false } = {}) {
       getClient: () => client,
     }),
   );
-  const send = (from, rows) =>
+  const send = (from, rows) => {
+    const txid = `tx${time}`;
     rows.forEach(({ address, amount, memo }) => {
-      const common = { txid: `tx${time}`, datetime: ++time, status: "confirmed", value: amount, memos: [memo] };
+      const common = { txid, datetime: ++time, status: "confirmed", value: amount, memos: [memo] };
       wallets[from].transfers.push({ ...common, kind: "sent", recipient_address: address });
       wallets.find((w) => w.address === address).transfers.push({ ...common, kind: "received" });
     });
+  };
   return { wallets, desks, send };
 }
 
@@ -168,4 +170,21 @@ test("a registry that never answers does not hold the wallet's cards back", asyn
   });
   const answer = await desk.read(CHAIN);
   assert.deepEqual([answer.ok, answer.namesKnown], [true, false]);
+});
+
+test("names are downloaded anew right before a payment", async () => {
+  const { wallets } = world({});
+  let items = [{ name: "bolat", address: wallets[1].address }];
+  const desk = createCardDesk({
+    getUfvk: async () => wallets[0].key,
+    getTransfers: async () => [],
+    getOwnAddresses: async () => [wallets[0].address],
+    getClient: () => ({ listNames: async () => ({ items }) }),
+  });
+  await desk.read(CHAIN); // the list is held from here on
+  const rows = [{ name: "bolat", address: wallets[1].address }];
+  assert.deepEqual(await desk.namesHold(CHAIN, { rows }), { ok: true, holds: true });
+  items = [{ name: "bolat", address: wallets[2].address }];
+  assert.deepEqual(await desk.namesHold(CHAIN, { rows }), { ok: true, holds: false });
+  assert.deepEqual(await desk.namesHold(CHAIN, { rows: [{ address: "any" }] }), { ok: true, holds: true });
 });

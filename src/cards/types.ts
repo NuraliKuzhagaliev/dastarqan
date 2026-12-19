@@ -51,6 +51,8 @@ export type DinnerTable = {
 export type Desk = {
   me: { names: string[]; address: string };
   namesKnown: boolean;
+  /** False while there are more cards than one read can judge. The next read goes on. */
+  complete: boolean;
   tables: DinnerTable[];
   requests: CardRequest[];
   messages: CardMessage[];

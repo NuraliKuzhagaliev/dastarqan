@@ -165,6 +165,7 @@ const ALLOWED_INVOKE = new Set([
   "import:apply",
   "zns:resolve",
   "cards:read",
+  "cards:names-hold",
   "cards:new-table",
   "cards:pay-request",
   "cards:write-message",

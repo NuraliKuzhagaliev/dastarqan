@@ -952,7 +952,7 @@ function getZnsClient(chain) {
   const network = chain === "main" ? "mainnet" : chain === "test" ? "testnet" : null;
   if (!network) return null;
   const { ZNS } = require("zcashname-sdk");
-  const client = new ZNS({ network });
+  const client = new ZNS({ network, timeout: ZNS_RESOLVE_TIMEOUT_MS });
   znsClients.set(chain, client);
   return client;
 }
@@ -990,6 +990,7 @@ const cardDesk = require("./cardDesk").createCardDesk({
   getClient: getZnsClient,
 });
 ipcMain.handle("cards:read", (_e, chain) => cardDesk.read(chain));
+ipcMain.handle("cards:names-hold", (_e, chain, request) => cardDesk.namesHold(chain, request));
 ipcMain.handle("cards:new-table", (_e, chain, request) => cardDesk.newTable(chain, request));
 ipcMain.handle("cards:pay-request", (_e, chain, request) => cardDesk.payRequest(chain, request));
 ipcMain.handle("cards:write-message", (_e, chain, request) => cardDesk.writeMessage(chain, request));
