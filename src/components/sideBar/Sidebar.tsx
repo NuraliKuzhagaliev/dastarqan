@@ -38,6 +38,7 @@ import {
   RefreshCwIcon,
   SendIcon,
   SettingsIcon,
+  UsersRoundIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -562,6 +563,15 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             iconname={MessagesSquareIcon}
             compact={rail}
             badge={newMemos}
+          />
+        )}
+        {walletReady && (
+          <SidebarMenuItem
+            name={t("dastarqan.title")}
+            routeName={routes.DASTARQAN}
+            currentRoute={location.pathname}
+            iconname={UsersRoundIcon}
+            compact={rail}
           />
         )}
         <SidebarMenuItem

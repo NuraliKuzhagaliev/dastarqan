@@ -1,0 +1,207 @@
+.actions,
+.tableHead,
+.bill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.section,
+.form,
+.guests {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.sectionTitle {
+  margin: var(--space-8) 0 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--fg-muted);
+}
+
+.hint,
+.warning {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.warning {
+  color: var(--fg-danger);
+}
+
+/* ---------- A table ---------- */
+
+.table {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-24);
+}
+
+.tableBody {
+  flex: 1;
+  min-width: 260px;
+}
+
+.tableHead {
+  justify-content: space-between;
+}
+
+.tableTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: var(--weight-bold);
+  color: var(--fg-default);
+  overflow-wrap: anywhere;
+}
+
+.round {
+  flex: none;
+  width: 200px;
+  height: 200px;
+  margin: 0 auto;
+}
+
+.cloth {
+  fill: var(--bg-canvas);
+  stroke: var(--border-subtle);
+}
+
+.ringTrack,
+.ringFill {
+  fill: none;
+  stroke-width: 6;
+}
+
+.ringTrack {
+  stroke: var(--bg-muted);
+}
+
+.ringFill {
+  stroke: var(--border-accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--duration-medium) var(--ease-emphasized);
+}
+
+.roundShare {
+  fill: var(--fg-default);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  text-anchor: middle;
+}
+
+.chair circle {
+  fill: var(--bg-muted);
+  stroke: var(--bg-surface);
+  stroke-width: 3;
+  transition: fill var(--duration-medium) var(--ease-emphasized);
+}
+
+.chair text {
+  fill: var(--fg-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  text-anchor: middle;
+}
+
+.short circle {
+  fill: var(--bg-warning-subtle);
+}
+
+.short text {
+  fill: var(--fg-warning);
+}
+
+.paid circle,
+.over circle {
+  fill: var(--bg-accent);
+}
+
+.paid text,
+.over text {
+  fill: var(--fg-on-accent);
+}
+
+/* ---------- A request ---------- */
+
+.request {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.requestBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-width: 220px;
+}
+
+.requestPay {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-8);
+  margin-left: auto;
+}
+
+.requestAmount {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--fg-default);
+}
+
+.struck {
+  color: var(--fg-muted);
+  text-decoration: line-through;
+}
+
+.doubtful {
+  border-color: var(--border-danger);
+}
+
+/* ---------- The forms ---------- */
+
+.bill > :nth-child(2) {
+  flex: 1;
+  min-width: 150px;
+}
+
+.guest {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.guest > :first-child {
+  flex: 1;
+}
+
+.share,
+.shareField {
+  flex: none;
+  width: 120px;
+}
+
+.share {
+  line-height: var(--control-height);
+  font-size: var(--text-sm);
+  text-align: right;
+  color: var(--fg-default);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ringFill,
+  .chair circle {
+    transition: none;
+  }
+}

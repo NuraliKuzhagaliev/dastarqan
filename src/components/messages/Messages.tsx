@@ -17,6 +17,8 @@ import { Card } from "../ui/Card";
 import { EmptyState } from "../ui/EmptyState";
 import MessageCard from "./components/MessageCard";
 import { useFreshTxids } from "../sideBar/freshRows";
+import { useCards } from "../../cards/useCards";
+import { verdictsByTxid } from "../../cards/verdicts";
 
 /** How many memos a page holds; Load more adds another. */
 const PAGE = 100;
@@ -39,6 +41,9 @@ const Messages: React.FC = () => {
   const freshTxids = useFreshTxids("messages");
 
   const contactOf = useMemo(() => addressNames(addressBook), [addressBook]);
+
+  const { desk } = useCards();
+  const verdicts = useMemo(() => verdictsByTxid(desk), [desk]);
 
   const allMemos: ValueTransferClass[] = useMemo(
     () => withMemo(messages).sort((a, b) => (b.time ?? 0) - (a.time ?? 0)),
@@ -88,6 +93,7 @@ const Messages: React.FC = () => {
       );
       lastMonth = month;
     }
+    const verdict = vt.type === ValueTransferKindEnum.received ? verdicts.get(vt.txid) : undefined;
     feed.push(
       <MessageCard
         key={`${index}-${vt.type}-${vt.txid}`}
@@ -95,6 +101,8 @@ const Messages: React.FC = () => {
         contact={vt.address ? contactOf.get(vt.address) : undefined}
         onOpen={() => setOpenIndex(index)}
         fresh={freshTxids.has(vt.txid)}
+        verdict={verdict}
+        authorContact={contactOf.get(verdict?.sender?.address ?? "")}
       />,
     );
   });

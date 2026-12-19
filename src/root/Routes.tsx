@@ -54,6 +54,7 @@ import { native } from "../electronBridge";
 import { userFacingError } from "../utils/userFacingError";
 import { shieldQuoteSaysNotYet } from "../utils/shieldQuote";
 import { Messages } from "../components/messages";
+import { Dastarqan } from "../components/dastarqan";
 import { OrchardMigration } from "../components/orchardMigration";
 import { RPCIronwoodDrainType } from "../rpc/components/RPCIronwoodDrainType";
 import { MixnetView, deriveMixnetView } from "../rpc/components/mixnetPresenter";
@@ -1076,6 +1077,10 @@ const AppRoutes: React.FC = () => {
                     }
                   />
                   <Route path={routes.MESSAGES} element={<Messages />} />
+                  <Route
+                    path={routes.DASTARQAN}
+                    element={<Dastarqan sendTransaction={runRPCSendTransaction} followZnsAlias={followZnsAlias} />}
+                  />
                   <Route
                     path={routes.MIGRATION}
                     element={<OrchardMigration drainToIronwood={runRPCDrainToIronwood} />}

@@ -13,6 +13,9 @@ import Icon from "../../ui/Icon";
 import { splitReplyTo, transferState } from "../../history/transferText";
 import { amountSign, shorten } from "../../history/components/TransferRow";
 import { useDiscreet } from "../../common/useDiscreet";
+import { readableMemo } from "../../../cards/memoText";
+import type { Verdict } from "../../../cards/verdicts";
+import TrustBadge from "../../dastarqan/TrustBadge";
 
 type MessageCardProps = {
   vt: ValueTransferClass;
@@ -21,10 +24,14 @@ type MessageCardProps = {
   onOpen: () => void;
   /** Received since Messages was last open: lit for a moment. */
   fresh?: boolean;
+  /** What is known about the author, when the memo is a card (src/cards). */
+  verdict?: Verdict;
+  /** The name that the author's address is saved under, if it is. */
+  authorContact?: string;
 };
 
 /** One memo in the feed; pressing it opens its transfer. */
-const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen, fresh = false }) => {
+const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen, fresh = false, verdict, authorContact }) => {
   const { t, language } = useI18n();
   const { hide } = useDiscreet();
   const { info, fiat } = useContext(ContextApp);
@@ -63,6 +70,7 @@ const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen, fresh = 
         </span>
         <span className={styles.when}>{vt.time ? formatWhen(vt.time, language, t) : ""}</span>
         {failed && <StatusPill tone="danger">{t("messages.failed")}</StatusPill>}
+        {!!verdict && <TrustBadge trust={verdict.trust} sender={verdict.sender} contact={authorContact} />}
         <span className={styles.amount}>
           <span className={`${styles.zec} ${incoming ? styles.incoming : ""}`}>
             {hide(`${amountSign(vt)}${Utils.maxPrecisionTrimmed(vt.amount)} ${info.currencyName}`)}
@@ -75,7 +83,7 @@ const MessageCard: React.FC<MessageCardProps> = ({ vt, contact, onOpen, fresh = 
         </span>
       </div>
 
-      <div className={styles.body}>{memo}</div>
+      <div className={styles.body}>{readableMemo(memo)}</div>
       {!!replyTo && <div className={styles.reply}>{t("history.reply-to", { name: shorten(replyTo) })}</div>}
 
       <div className={styles.foot}>

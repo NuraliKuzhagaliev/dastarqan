@@ -1,0 +1,77 @@
+import React, { useState } from "react";
+import { ServerChainNameEnum } from "../appstate";
+import { useI18n } from "../../i18n/i18n";
+import { messageBytesLeft } from "../../cards/limits";
+import AlertBanner from "../ui/AlertBanner";
+import Button from "../ui/Button";
+import { Modal } from "../ui/Modal";
+import { TextArea } from "../ui/TextField";
+import GuestRow, { Guest, GuestContact, newGuest } from "./GuestRow";
+import WritingAs from "./WritingAs";
+import styles from "./Dastarqan.module.css";
+
+export type MessageDraft = { address: string; as: string; text: string };
+
+type NewMessageProps = {
+  chain: ServerChainNameEnum;
+  names: string[];
+  contacts: GuestContact[];
+  busy: boolean;
+  problem: string;
+  onSubmit: (draft: MessageDraft) => void;
+  onClose: () => void;
+};
+
+/** A private memo that proves who wrote it, to the one who reads it and to nobody else. */
+const NewMessage: React.FC<NewMessageProps> = ({ chain, names, contacts, busy, problem, onSubmit, onClose }) => {
+  const { t } = useI18n();
+  const [to, setTo] = useState<Guest>(newGuest(1));
+  const [as, setAs] = useState<string>(names[0] ?? "");
+  const [text, setText] = useState<string>("");
+  const left = messageBytesLeft(text, as);
+
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t("dastarqan.new-message")}
+      footer={
+        <>
+          <Button variant="quiet" onClick={onClose}>
+            {t("cancel")}
+          </Button>
+          <Button
+            variant="primary"
+            busy={busy}
+            disabled={!to.address || !text.trim() || left < 0}
+            onClick={() => onSubmit({ address: to.address, as, text: text.trim() })}
+          >
+            {t("dastarqan.sign-and-send")}
+          </Button>
+        </>
+      }
+    >
+      <div className={styles.form}>
+        <datalist id="dastarqan-contacts">
+          {contacts.map((c) => (
+            <option key={c.address} value={c.label} />
+          ))}
+        </datalist>
+        <GuestRow guest={to} chain={chain} contacts={contacts} onChange={setTo} />
+        <WritingAs names={names} value={as} onChange={setAs} />
+        <TextArea
+          label={t("dastarqan.message")}
+          rows={4}
+          value={text}
+          tone={left < 0 ? "invalid" : "neutral"}
+          help={t("dastarqan.bytes-left", { n: left })}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <p className={styles.hint}>{t("dastarqan.deniable")}</p>
+        {!!problem && <AlertBanner tone="danger">{problem}</AlertBanner>}
+      </div>
+    </Modal>
+  );
+};
+
+export default NewMessage;
