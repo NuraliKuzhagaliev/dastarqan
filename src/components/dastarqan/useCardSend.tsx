@@ -21,6 +21,9 @@ export function useCardSend({ sendTransaction, followZnsAlias }: CardSendProps) 
   const { t } = useI18n();
   const { info, totalBalance, mixnetView } = useContext(ContextApp);
   const [page, setPage] = useState<SendPageStateClass>(() => new SendPageStateClass());
+  /** Set while there is something to send; the rows alone would not say so, as a page is never without one. */
+  const [active, setActive] = useState<boolean>(false);
+  /** Set until the confirmation has opened. */
   const [pending, setPending] = useState<boolean>(false);
   const rows = page.toaddrs;
 
@@ -31,13 +34,14 @@ export function useCardSend({ sendTransaction, followZnsAlias }: CardSendProps) 
   };
   const reset = () => {
     setPage(new SendPageStateClass());
+    setActive(false);
     setPending(false);
   };
 
   const flow = useSendFlow({
     rows,
     // The main process wrote these addresses, and every one of them has an Orchard receiver.
-    rowStatuses: pending
+    rowStatuses: active
       ? Object.fromEntries(rows.map((row) => [row.id, { valid: true, addressKind: AddressKindEnum.unified }]))
       : {},
     replaceRows,
@@ -56,6 +60,7 @@ export function useCardSend({ sendTransaction, followZnsAlias }: CardSendProps) 
         return row;
       }),
     );
+    setActive(true);
     setPending(true);
   };
 

@@ -76,12 +76,17 @@ export function decodeUnified(text) {
   return { ...PREFIXES[prefix], orchard };
 }
 
-/** The unified address of one Orchard receiver (43 bytes). */
-export function encodeAddress(orchard, network) {
-  if (orchard?.length !== 43) throw new Error("broken receiver");
-  const prefix = network === "main" ? "u" : "utest";
+function encodeOrchard(prefix, orchard, size) {
+  if (orchard?.length !== size) throw new Error("broken receiver or key");
   const padding = new Uint8Array(16);
   padding.set(utf8ToBytes(prefix));
-  const raw = concatBytes(Uint8Array.of(ORCHARD, 43), orchard, padding);
+  const raw = concatBytes(Uint8Array.of(ORCHARD, size), orchard, padding);
   return bech32m.encode(prefix, bech32m.toWords(jumble(raw)), false);
 }
+
+/** The unified address of one Orchard receiver (43 bytes). */
+export const encodeAddress = (orchard, network) => encodeOrchard(network === "main" ? "u" : "utest", orchard, 43);
+
+/** The unified viewing key of one Orchard full viewing key (96 bytes: ak, nk, rivk). */
+export const encodeViewingKey = (orchard, network) =>
+  encodeOrchard(network === "main" ? "uview" : "uviewtest", orchard, 96);

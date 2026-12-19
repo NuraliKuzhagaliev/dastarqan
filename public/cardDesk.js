@@ -1,7 +1,6 @@
 // Cards in the main process: reads the wallet's memos, judges who wrote them, and writes new ones. The viewing key
 // that this takes is read here and never handed to the renderer, which gets plain data and ready memos.
 const CHAINS = new Set(["main", "test"]);
-const NAMES_TTL_MS = 30_000;
 const NAMES_PAGE = 500;
 const MAX_NAMES = 50_000;
 
@@ -11,6 +10,7 @@ const MAX_NAMES = 50_000;
  * @param getOwnAddresses async () => the open wallet's unified addresses
  * @param getClient (chain) => a zcashname-sdk client, or null
  * @param load async () => the cards library
+ * @param namesTtlMs how long one download of the registry's names is used
  */
 function createCardDesk({
   getUfvk,
@@ -18,6 +18,7 @@ function createCardDesk({
   getOwnAddresses,
   getClient,
   load = () => import("./cards/index.mjs"),
+  namesTtlMs = 30_000,
 }) {
   let cachedIdentity = { key: "", identity: null };
   const nameLists = new Map();
@@ -36,7 +37,7 @@ function createCardDesk({
   /** The whole list of names, so that the registry does not learn which of them matter to this wallet. */
   async function allNames(chain) {
     const held = nameLists.get(chain);
-    if (held && Date.now() - held.at < NAMES_TTL_MS) return held.names;
+    if (held && Date.now() - held.at < namesTtlMs) return held.names;
     const client = getClient(chain);
     if (!client) throw new Error("names-unavailable");
     const names = new Map();
@@ -99,14 +100,16 @@ function createCardDesk({
     return { receiver, from: { address: receiver.raw } };
   }
 
+  const newId = ({ bytesToHex }) => bytesToHex(globalThis.crypto.getRandomValues(new Uint8Array(8)));
   const nowSeconds = () => Math.floor(Date.now() / 1000);
 
   async function newTable(chain, { title, as, seats }) {
-    const { MAX_SEATS, receiverFromAddress, writeCard } = await load();
+    const library = await load();
+    const { MAX_SEATS, receiverFromAddress, writeCard } = library;
     const identity = await openIdentity(chain);
     if (!Array.isArray(seats) || seats.length < 1 || seats.length > MAX_SEATS) throw new Error("bad-seats");
     const { receiver, from } = await author(chain, as, identity);
-    const table = require("crypto").randomBytes(8).toString("hex");
+    const table = newId(library);
     const taken = new Set();
     const rows = seats.map(({ address, amount }, seat) => {
       const to = receiverFromAddress(address, chain);
@@ -131,14 +134,14 @@ function createCardDesk({
 
   /** Pays a request of this wallet, found again by its key: what the renderer says about it is not used. */
   async function payRequest(chain, { key }) {
-    const { receiverFromAddress, writeCard } = await load();
+    const { hexToBytes, receiverFromAddress, writeCard } = await load();
     const identity = await openIdentity(chain);
     const request = (await readDesk(chain)).requests.find((each) => each.key === key);
     if (!request) throw new Error("no-request");
     if (request.trust !== "verified") throw new Error("not-proven");
     if (request.settled) throw new Error("already-paid");
     const amount = request.amount - request.paid;
-    const from = identity.receiver(Uint8Array.from(Buffer.from(request.to, "hex")));
+    const from = identity.receiver(hexToBytes(request.to));
     const to = receiverFromAddress(request.sender.address, chain);
     const { table, seat, seats, text } = request;
     const card = {
@@ -165,12 +168,13 @@ function createCardDesk({
   }
 
   async function writeMessage(chain, { address, as, text }) {
-    const { receiverFromAddress, writeCard } = await load();
+    const library = await load();
+    const { receiverFromAddress, writeCard } = library;
     const identity = await openIdentity(chain);
     const { receiver, from } = await author(chain, as, identity);
     const to = receiverFromAddress(address, chain);
     if (identity.owns(to)) throw new Error("own-seat");
-    const table = require("crypto").randomBytes(8).toString("hex");
+    const table = newId(library);
     const card = {
       type: "message",
       network: chain,

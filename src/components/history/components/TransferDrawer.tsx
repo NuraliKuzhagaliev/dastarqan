@@ -25,6 +25,7 @@ import TokenLogo from "../../swap/TokenLogo";
 import { ZEC_TOKEN_ENTRY } from "../../swap/swapAssets";
 import { contactTone } from "../../addressBook/contactKind";
 import { splitReplyTo, transferState, transferStateKey, transferTitleKey } from "../transferText";
+import { readableMemo } from "../../../cards/memoText";
 import { amountSign, itemAmount, KIND_ICON, POOL_FG, POOL_KEY, shorten, type TransferItem } from "./TransferRow";
 import styles from "../History.module.css";
 import { useDiscreet } from "../../common/useDiscreet";
@@ -394,7 +395,7 @@ const TransferDrawer: React.FC<TransferDrawerProps> = ({ item, index, length, mo
         <div className={styles.section}>
           <div className={styles.sectionTitle}>{t("history.tx-memo")}</div>
           <div className={styles.memoBox}>
-            {memo}
+            {readableMemo(memo)}
             {!!replyTo && (
               <span className={styles.memoReply} title={replyTo}>
                 {t("history.reply-to", { name: replyName })}

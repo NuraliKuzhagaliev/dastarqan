@@ -29,6 +29,7 @@ import { DetailList, DetailRow } from "../../ui/DetailList";
 import { Modal } from "../../ui/Modal";
 import { ProgressRing, StepIndicator, type StepState } from "../../ui/Progress";
 import { useI18n } from "../../../i18n/i18n";
+import { readableMemo } from "../../../cards/memoText";
 import {
   MIN_CONFIRMATIONS,
   STEPS,
@@ -687,7 +688,7 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
           {!!memoText && (
             <div className={styles.memo} title={memoText}>
               <Icon icon={MailIcon} size="sm" />
-              <span>{memoText}</span>
+              <span>{readableMemo(memoText)}</span>
             </div>
           )}
         </div>

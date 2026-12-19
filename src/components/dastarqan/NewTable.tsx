@@ -82,7 +82,7 @@ const NewTable: React.FC<NewTableProps> = ({ chain, currency, names, contacts, b
             {t("cancel")}
           </Button>
           <Button variant="primary" disabled={!ready} busy={busy} onClick={submit}>
-            {seated.length === 1 ? t("dastarqan.ask-one") : t("dastarqan.ask-many", { n: seated.length })}
+            {seated.length <= 1 ? t("dastarqan.ask-one") : t("dastarqan.ask-many", { n: seated.length })}
           </Button>
         </>
       }

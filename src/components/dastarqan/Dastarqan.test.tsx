@@ -97,6 +97,9 @@ describe("Dastarqan", () => {
     expect(invoke).toHaveBeenCalledWith("cards:pay-request", "test", { key: "k1" });
     const dialog = await screen.findByRole("dialog", {}, { timeout: 3000 });
     expect(within(dialog).getAllByText(/0\.0125/).length).toBeGreaterThan(0);
+    expect(within(dialog).getByText("0.00015 TAZ")).toBeInTheDocument(); // the fee
+    expect(within(dialog).getByText("Dinner")).toBeInTheDocument();
+    expect(within(dialog).queryByText(/zcard1/)).not.toBeInTheDocument();
     expect(sendTransaction).not.toHaveBeenCalled();
   });
 

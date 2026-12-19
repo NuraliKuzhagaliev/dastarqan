@@ -7,6 +7,11 @@
   gap: var(--space-12);
 }
 
+.actions {
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
 .section,
 .form,
 .guests {
@@ -80,7 +85,7 @@
 }
 
 .ringTrack {
-  stroke: var(--bg-muted);
+  stroke: var(--bg-muted-subtle);
 }
 
 .ringFill {
@@ -97,7 +102,7 @@
 }
 
 .chair circle {
-  fill: var(--bg-muted);
+  fill: var(--bg-muted-subtle);
   stroke: var(--bg-surface);
   stroke-width: 3;
   transition: fill var(--duration-medium) var(--ease-emphasized);
@@ -186,6 +191,10 @@
   flex: 1;
 }
 
+.guests > button {
+  align-self: flex-start;
+}
+
 .share,
 .shareField {
   flex: none;
@@ -193,6 +202,8 @@
 }
 
 .share {
+  width: auto;
+  min-width: 72px;
   line-height: var(--control-height);
   font-size: var(--text-sm);
   text-align: right;

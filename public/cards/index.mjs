@@ -1,3 +1,4 @@
+export { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 export {
   CardError,
   MAX_SEATS,
@@ -12,4 +13,4 @@ export {
 } from "./card.mjs";
 export { identityFromViewingKey, receiverFromAddress, receiverFromBytes } from "./proof.mjs";
 export { readWallet } from "./tables.mjs";
-export { decodeUnified, encodeAddress } from "./unified.mjs";
+export { decodeUnified, encodeAddress, encodeViewingKey } from "./unified.mjs";

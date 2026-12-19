@@ -22,7 +22,7 @@ const ask = (changes = {}) =>
 
 test("a request is readable text, fits a memo and proves its author to the recipient", () => {
   const memo = ask();
-  assert.ok(memo.startsWith("Dinner at Navat\nPlease send 0.0125 ZEC to aliya.zcash\nzcard1."));
+  assert.ok(memo.startsWith("Dinner at Navat\nPlease send 0.0125 TAZ to aliya.zcash\nzcard1."));
   assert.ok(utf8ToBytes(memo).length <= 512);
   assert.equal(utf8ToBytes(memo).length, cardBytes({ ...dinner, to: bolat.receiver.diversifier }));
   const card = readCard(memo);

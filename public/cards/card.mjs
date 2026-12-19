@@ -39,13 +39,13 @@ export function formatZec(zats) {
 
 const authorLabel = ({ name }) => (name ? `${name}.zcash` : "me");
 
+const UNITS = { main: "ZEC", test: "TAZ" };
+
 /** The text of a card for people. A request or a receipt has one title line and one line made from the fields. */
 export function cardText(card) {
   if (card.type === "message") return card.text;
-  const action =
-    card.type === "request"
-      ? `Please send ${formatZec(card.amount)} ZEC to ${authorLabel(card.from)}`
-      : `Paid ${formatZec(card.amount)} ZEC`;
+  const sum = `${formatZec(card.amount)} ${UNITS[card.network]}`;
+  const action = card.type === "request" ? `Please send ${sum} to ${authorLabel(card.from)}` : `Paid ${sum}`;
   return `${card.text}\n${action}`;
 }
 
