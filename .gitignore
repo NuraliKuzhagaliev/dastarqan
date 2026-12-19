@@ -59,3 +59,7 @@ public/vendor/
 
 # VC++ runtime next to a prebuilt native.node
 /src/vcruntime140*.dll
+
+# wallets and settings of demo/run.mjs
+/demo/data/
+/demo/playground/dist/

@@ -1,0 +1,112 @@
+import { who, world } from "./bridge";
+import React, { useMemo, useState, useSyncExternalStore } from "react";
+import { MemoryRouter } from "react-router-dom";
+import {
+  AddressBookEntryClass,
+  InfoClass,
+  ServerChainNameEnum,
+  TotalBalanceClass,
+  ValueTransferClass,
+  WalletType,
+} from "../../src/components/appstate";
+import { Dastarqan } from "../../src/components/dastarqan";
+import { Messages } from "../../src/components/messages";
+import type { SendManyJsonType } from "../../src/components/send";
+import Segmented from "../../src/components/ui/Segmented";
+import { SnackbarHost } from "../../src/components/ui/Snackbar";
+import { ContextApp, defaultAppState } from "../../src/context/ContextAppState";
+import { type Language, StaticI18n, useI18n } from "../../src/i18n/i18n";
+import { UNKNOWN_MIXNET_VIEW } from "../../src/rpc/components/mixnetPresenter";
+import styles from "./playground.module.css";
+
+const ZATS = 1e8;
+const CHAIN = ServerChainNameEnum.testChainName;
+const wallet = { id: 1, chain_name: CHAIN, alias: who, uri: "" } as WalletType;
+const mixnetView = { ...UNKNOWN_MIXNET_VIEW, statusKey: "mixnet.status.off", sendBlocked: false };
+/** Dana has no Zcash Name, so her friends keep her as a contact. */
+const addressBook = who === "dana" ? [] : [new AddressBookEntryClass("Dana", world.wallets.dana.address, CHAIN)];
+
+const toTransfer = (t: Record<string, any>): ValueTransferClass =>
+  ({
+    type: t.kind,
+    txid: t.txid,
+    time: t.datetime,
+    blockheight: t.blockheight,
+    status: t.status,
+    confirmations: t.confirmations,
+    address: t.recipient_address,
+    amount: t.value / ZATS,
+    memos: t.memos,
+  }) as ValueTransferClass;
+
+const sendTransaction = async (rows: SendManyJsonType[]): Promise<string> =>
+  world.submit(
+    who,
+    rows.map(({ address, amount, memo }) => ({ address, amount, memo: memo ?? "" })),
+  );
+
+type Tab = "dastarqan" | "messages";
+
+const Screens: React.FC = () => {
+  const { t } = useI18n();
+  const [tab, setTab] = useState<Tab>("dastarqan");
+  return (
+    <>
+      <div className={styles.walletTabs}>
+        <Segmented<Tab>
+          label="Screen"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "dastarqan", label: t("dastarqan.title") },
+            { value: "messages", label: t("messages.title") },
+          ]}
+        />
+      </div>
+      {tab === "dastarqan" ? (
+        <Dastarqan sendTransaction={sendTransaction} followZnsAlias={() => undefined} />
+      ) : (
+        <Messages />
+      )}
+    </>
+  );
+};
+
+/** One person's wallet: the screens of Zingo PC over the simulated network. */
+const Wallet: React.FC<{ language: Language }> = ({ language }) => {
+  const version = useSyncExternalStore(world.subscribe, world.version);
+  const context = useMemo(() => {
+    const valueTransfers = world.transfersOf(who).map(toTransfer).reverse();
+    const balance = world.balanceOf(who) / ZATS;
+    return {
+      ...defaultAppState,
+      addressBook,
+      currentWallet: wallet,
+      info: Object.assign(new InfoClass(), { chainName: CHAIN, currencyName: "TAZ", latestBlock: world.height() }),
+      totalBalance: Object.assign(new TotalBalanceClass(), {
+        totalIronwoodBalance: balance,
+        confirmedIronwoodBalance: balance,
+        totalSpendableBalance: balance,
+      }),
+      valueTransfers,
+      messages: valueTransfers,
+      mixnetView,
+    };
+    // `version` changes with everything the world holds.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version]);
+  return (
+    <StaticI18n language={language}>
+      <MemoryRouter>
+        <ContextApp.Provider value={context}>
+          <main className={styles.wallet}>
+            <Screens />
+          </main>
+        </ContextApp.Provider>
+      </MemoryRouter>
+      <SnackbarHost />
+    </StaticI18n>
+  );
+};
+
+export default Wallet;

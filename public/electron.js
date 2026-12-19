@@ -81,6 +81,16 @@ const { appOriginFor, isTrustedSender: isTrustedSenderFrom, guardIpcHandle } = r
 const STORAGE_KEY = "wallets";
 const isDev = !app.isPackaged;
 
+// Development only: settings and wallets of this run live in one folder of their own, apart from an installed
+// Zingo PC, and two wallets can run side by side (demo/run.mjs). Set before anything reads a path.
+const devDataDir = isDev && process.env.ZINGO_DEV_DIR ? path.resolve(process.env.ZINGO_DEV_DIR) : null;
+if (devDataDir) {
+  const userData = path.join(devDataDir, "Zingo PC");
+  fs.mkdirSync(userData, { recursive: true });
+  app.setPath("appData", devDataDir);
+  app.setPath("userData", userData);
+}
+
 const APP_ORIGIN = appOriginFor(isDev);
 // Before any handler registers, so none slips past it.
 guardIpcHandle(ipcMain, APP_ORIGIN);
@@ -848,6 +858,8 @@ let _requireAuthCache = null; // null = not loaded yet, true/false = loaded
 async function getRequireAuth() {
   if (_requireAuthCache !== null) return _requireAuthCache;
   try {
+    // The system's entry belongs to an installed Zingo PC.
+    if (devDataDir) throw new Error("development profile");
     const keytar = require("keytar");
     const value = await keytar.getPassword(KEYTAR_SERVICE, KEYTAR_ACCOUNT);
     _requireAuthCache = value === null ? true : value === "true";
@@ -861,6 +873,7 @@ async function getRequireAuth() {
 
 async function setRequireAuth(value) {
   try {
+    if (devDataDir) throw new Error("development profile");
     const keytar = require("keytar");
     await keytar.setPassword(KEYTAR_SERVICE, KEYTAR_ACCOUNT, value ? "true" : "false");
     settings.unsetSync("all.requireDeviceAuth");
@@ -1473,6 +1486,8 @@ function setWalletBaseDirInMainProcess(walletPath, wdLog) {
     wdLog(`main-process set_wallet_base_dir=${ok}`);
   }
 }
+
+if (devDataDir) setWalletBaseDirInMainProcess(path.join(devDataDir, "Zcash"), (msg) => console.log(`[dev] ${msg}`));
 
 // ── zingolib native IPC handlers (async no-param methods) ─────────────────
 // These route native.node calls from the renderer through the main process.
@@ -3286,7 +3301,7 @@ function createWindow() {
   });
 
   // Open DevTools if in dev mode
-  if (isDev) {
+  if (isDev && !devDataDir) {
     mainWindow.webContents.openDevTools({ mode: "detach" });
   }
 }
@@ -3723,7 +3738,7 @@ app.whenReady().then(async () => {
       // Dev mode on Windows/Linux: register so URIs reach this instance via second-instance.
       // Skipped on macOS: cold-start doesn't work in dev anyway, and registering here would
       // overwrite the installed app's (DMG/TF) handler in the Launch Services database.
-      if (process.platform !== "darwin") {
+      if (process.platform !== "darwin" && !devDataDir) {
         app.setAsDefaultProtocolClient("zcash", process.execPath, [app.getAppPath()]);
       }
     } else {
@@ -3751,7 +3766,7 @@ app.whenReady().then(async () => {
   // to spend a second clearnet request on every launch.
   serverRegistry.load("main");
 
-  if (isDev) {
+  if (isDev && !devDataDir) {
     try {
       // v4: export nombrado
       const mod = await import("electron-devtools-installer");

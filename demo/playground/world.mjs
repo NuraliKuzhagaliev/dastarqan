@@ -1,0 +1,180 @@
+// A pretend network for the playground. Only the chain, the coins and the name registry are simulated: the cards, the
+// proofs and everything that decides what a wallet believes are the files that run inside Zingo PC (public/cards).
+import * as cards from "../../public/cards/index.mjs";
+import { createCardDesk } from "../../public/cardDesk.js";
+import vectors from "../../public/cards/test/vectors/orchard_key_components.json";
+
+export const CHAIN = "test";
+const ZATS = 1e8;
+const BLOCK_MS = 4000;
+const START_BALANCE = 1 * ZATS;
+
+// Viewing keys from the official Zcash test vectors. Nobody keeps money there.
+const PEOPLE = ["aliya", "bolat", "dana", "mallory"];
+const viewingKeyOf = (i) => cards.hexToBytes(vectors[i + 2].slice(2, 5).join(""));
+
+export function createWorld() {
+  const listeners = new Set();
+  const state = { height: 4_763_900, transactions: [], registryUp: true };
+  const notify = () => listeners.forEach((listener) => listener());
+  setInterval(() => {
+    state.height++;
+    notify();
+  }, BLOCK_MS);
+
+  const wallets = Object.fromEntries(
+    PEOPLE.map((name, i) => {
+      const viewingKey = cards.encodeViewingKey(viewingKeyOf(i), CHAIN);
+      const identity = cards.identityFromViewingKey(viewingKey);
+      const receiver = cards.receiverFromBytes(identity.receiver(new Uint8Array(11).fill(i + 1)).raw);
+      return [name, { name, viewingKey, identity, receiver, address: cards.encodeAddress(receiver.raw, CHAIN) }];
+    }),
+  );
+  // Dana has no Zcash Name: friends know her as a contact.
+  const registry = ["aliya", "bolat", "mallory"].map((name) => ({ name, address: wallets[name].address }));
+  const client = {
+    listNames: async (limit, offset) => {
+      if (!state.registryUp) throw new Error("offline");
+      return { items: registry.slice(offset, offset + limit) };
+    },
+  };
+
+  const confirmationsOf = (tx) => Math.max(0, state.height - tx.height);
+
+  /** The transfers of one wallet, the way zingolib lists them. */
+  function transfersOf(name) {
+    const { address } = wallets[name];
+    return state.transactions.flatMap((tx) => {
+      const common = {
+        txid: tx.txid,
+        datetime: tx.time,
+        blockheight: tx.height + 1,
+        status: confirmationsOf(tx) > 0 ? "confirmed" : "mempool",
+        confirmations: confirmationsOf(tx),
+      };
+      return tx.outputs.flatMap((output) => [
+        ...(tx.from === name
+          ? [{ ...common, kind: "sent", value: output.amount, memos: [output.memo], recipient_address: output.address }]
+          : []),
+        ...(output.address === address
+          ? [{ ...common, kind: "received", value: output.amount, memos: [output.memo] }]
+          : []),
+      ]);
+    });
+  }
+
+  const feeOf = (outputs) => 5000 * Math.max(2, outputs.length + 1);
+  const balanceOf = (name) =>
+    state.transactions.reduce((sum, tx) => {
+      const received = tx.outputs.filter((o) => o.address === wallets[name].address).reduce((s, o) => s + o.amount, 0);
+      const spent = tx.from === name ? tx.outputs.reduce((s, o) => s + o.amount, 0) + feeOf(tx.outputs) : 0;
+      return sum + received - spent;
+    }, START_BALANCE);
+
+  function submit(from, outputs) {
+    const txid = cards.bytesToHex(globalThis.crypto.getRandomValues(new Uint8Array(32)));
+    state.transactions.push({ txid, from, outputs, height: state.height, time: Math.floor(Date.now() / 1000) });
+    notify();
+    return txid;
+  }
+
+  const desks = Object.fromEntries(
+    PEOPLE.map((name) => [
+      name,
+      createCardDesk({
+        getUfvk: async () => wallets[name].viewingKey,
+        getTransfers: async () => transfersOf(name),
+        getOwnAddresses: async () => [wallets[name].address],
+        getClient: () => client,
+        namesTtlMs: 0,
+        load: async () => cards,
+      }),
+    ]),
+  );
+
+  const asOutputs = (answer) => {
+    if (!answer.ok) throw new Error(answer.reason);
+    return answer.rows.map(({ address, amount, memo }) => ({ address, amount, memo }));
+  };
+  const request = {
+    type: "request",
+    network: CHAIN,
+    seat: 0,
+    seats: 1,
+    from: { name: "aliya" },
+  };
+  const newTable = () => cards.bytesToHex(globalThis.crypto.getRandomValues(new Uint8Array(8)));
+  const now = () => Math.floor(Date.now() / 1000);
+
+  return {
+    wallets,
+    transfersOf,
+    balanceOf,
+    feeOf,
+    submit,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    version: () => `${state.height}:${state.transactions.length}:${state.registryUp}`,
+    height: () => state.height,
+    isRegistryUp: () => state.registryUp,
+    setRegistry: (up) => {
+      state.registryUp = up;
+      notify();
+    },
+
+    /** What the preload bridge offers to the renderer. */
+    invoke: async (name, channel, ...args) => {
+      const desk = desks[name];
+      if (channel === "cards:read") return desk.read(...args);
+      if (channel === "cards:new-table") return desk.newTable(...args);
+      if (channel === "cards:pay-request") return desk.payRequest(...args);
+      if (channel === "cards:write-message") return desk.writeMessage(...args);
+      if (channel === "zns:resolve") {
+        if (!state.registryUp) return { ok: false, reason: "network" };
+        const found = registry.find((entry) => entry.name === args[0]);
+        return found ? { ok: true, address: found.address } : { ok: false, reason: "not-found" };
+      }
+      return undefined;
+    },
+
+    /** Aliya asks Bolat and Dana for a third of the bill each. */
+    async dinner() {
+      const seats = ["bolat", "dana"].map((name) => ({ address: wallets[name].address, amount: 1_250_000 }));
+      submit("aliya", asOutputs(await desks.aliya.newTable(CHAIN, { title: "Dinner at Navat", as: "aliya", seats })));
+    },
+
+    /** Mallory writes the very same request in Aliya's name. All she lacks is Aliya's key. */
+    async scam() {
+      const memo = cards.writeCard(
+        { ...request, table: newTable(), amount: 5_000_000, issuedAt: now(), text: "Taxi home, please hurry" },
+        { from: wallets.mallory.receiver, to: wallets.bolat.receiver, identity: wallets.mallory.identity },
+      );
+      submit("mallory", [{ address: wallets.bolat.address, amount: 0, memo }]);
+    },
+
+    /** Two messages "from Aliya to Bolat": hers, and one that Bolat made himself. What each reader can tell. */
+    async forge() {
+      const base = { ...request, type: "message", amount: 0, table: newTable(), issuedAt: now() };
+      const sides = { from: wallets.aliya.receiver, to: wallets.bolat.receiver };
+      const genuine = cards.writeCard(
+        { ...base, text: "See you at seven" },
+        { ...sides, identity: wallets.aliya.identity },
+      );
+      const forged = cards.writeCard(
+        { ...base, text: "I owe you a car" },
+        { ...sides, identity: wallets.bolat.identity },
+      );
+      return [genuine, forged].map((memo) => {
+        const card = cards.readCard(memo);
+        return {
+          memo,
+          text: card.text,
+          passes: cards.provenBy(card, sides),
+          passesForDana: cards.provenBy(card, { ...sides, to: wallets.dana.receiver }),
+        };
+      });
+    },
+  };
+}

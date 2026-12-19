@@ -1,0 +1,10 @@
+html {
+  overflow: auto;
+}
+
+body {
+  height: auto;
+  min-height: 100vh;
+  background: var(--bg-canvas);
+  color: var(--fg-default);
+}
