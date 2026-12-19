@@ -35,7 +35,8 @@ says `Paid 0.0125 ZEC`. On testnet the coin is `TAZ`.
 
 The **table number** is a keyed BLAKE2b code over the network, time, seats and title, with a key derived from the
 organiser's `ivk`. A payment link can make a wallet send a request that a stranger wrote; a wallet counts as its own only the
-requests whose number it can compute again. In a message the number is random.
+requests whose number it can compute again. A table counts only if one transaction carries all of its
+seats, because a guest, who knows the number, could have a link ask for one more. In a message the number is random.
 
 A payer with no name stays nameless: a receipt says only "seat 1", and the organiser already knows whom they asked.
 
@@ -73,7 +74,8 @@ The reader computes `R_A = [s_A] g_A - [c_A] A` and `R_B = [s_B] g_B - [c_B] B`,
 4. Pay the address the name resolves to, never anything read from the memo.
 5. When names cannot be checked, say "not checked", never "proven".
 6. Count the money that arrived and is in a block, not the amount a receipt claims.
-7. Let a card vouch for its own memo only. If a transfer has several memos, do not put one badge over all of them.
+7. Let a card vouch for its own memo only. If a transaction brings several memos, in one pool or in two, do not put one
+   badge over all of them.
 8. Refuse text with invisible or reordering characters, and say when a proven name is not among the contacts: `a1iya` is a
    different name.
 

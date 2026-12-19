@@ -144,6 +144,8 @@ Alice then registered a real testnet name and asked again, under it:
 - The name registry is trusted for which address a name points to.
 - Up to 8 guests, and titles up to 40 characters: a memo has 512 bytes.
 - There is no reminder, cancellation or refund card yet.
+- Anybody can send memos that look like cards. Judging one takes some 15 to 45 ms, so after a flood the newest cards are judged
+  first and older ones show "not checked yet" for a while, again after each start.
 - Sending waits for the Nym mixnet, as everywhere in Zingo. Zingo 3.1.1 draws one exit at random, and if that one is dead, the
   wait ends only by starting the app again or by turning the mixnet off for the session.
 
