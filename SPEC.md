@@ -13,19 +13,19 @@ A shielded payment hides its sender from the recipient too. A memo that says "it
 3. **Cards.** Zingo renders a proven memo as something you can act on: a request to pay, a payment receipt, a message. Other wallets still show readable text.
 
 ## Acceptance criteria
-- A1. Zingo PC creates a table for 1-8 names and sends every request in one shielded transaction.
-- A2. A recipient sees "Verified: aliya.zcash" only if the proof is valid for the address the name resolves to now. Otherwise "Not proven" and no Pay button.
+- A1. Zingo PC creates a table for 1-8 guests (by name, contact or address) and sends every request in one shielded transaction.
+- A2. A recipient sees "Proven: aliya.zcash" only if the proof is valid for the address the name resolves to now. Otherwise "Not proven" and no Pay button.
 - A3. Pay goes to the address the NAME resolves to, never to an address from the memo, through Zingo's normal confirmation.
 - A4. A payment closes its seat only if its author is proven and the received amount covers the request. Short, duplicate and unknown payments are shown as such.
 - A5. Tables are rebuilt from the wallet's own memos: no server, no database, restore from seed keeps them.
-- A6. Tampering, replay to another person, wrong network, expiry, malformed memos: all rejected, all tested.
+- A6. Tampering, replay to another person, wrong network, malformed memos: all rejected, all tested.
 - A7. Key derivation matches the official Zcash test vectors.
 - A8. A judge can try everything in a browser without a wallet or coins; simulated parts are labelled.
 - A9. One complete table runs on Zcash testnet, with transaction IDs.
 
 ## Architecture
-- `cards/`: dependency-light library (Pallas, ZIP 316 decoding, proof, card codec, table ledger). No network, no I/O.
-- `public/cards.js`: Electron main process. The viewing key never reaches the renderer.
+- `public/cards/`: dependency-light library (Pallas, ZIP 316 decoding, proof, card codec, table ledger). No network, no I/O.
+- `public/cardDesk.js`: Electron main process. The viewing key never reaches the renderer.
 - `src/components/dastarqan/`: screens. `MessageCard`: badge and readable text.
 - `demo/`: browser demo running the same library on a simulated chain.
 
