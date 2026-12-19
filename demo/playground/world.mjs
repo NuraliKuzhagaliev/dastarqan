@@ -131,6 +131,7 @@ export function createWorld() {
       if (channel === "cards:new-table") return desk.newTable(...args);
       if (channel === "cards:pay-request") return desk.payRequest(...args);
       if (channel === "cards:write-message") return desk.writeMessage(...args);
+      if (channel === "spend:authorize") return true; // Zingo PC asks Windows Hello or Touch ID here
       if (channel === "zns:resolve") {
         if (!state.registryUp) return { ok: false, reason: "network" };
         const found = registry.find((entry) => entry.name === args[0]);
