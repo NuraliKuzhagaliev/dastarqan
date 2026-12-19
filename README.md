@@ -109,6 +109,22 @@ addresses), and against attacks: a forged author, a card shown to a third person
 network, a name that moved, hidden and reordering characters, short, double and foreign payments, a planted table, a flood of hostile memos, a silent
 registry.
 
+### On Zcash testnet
+
+One dinner for three, 20 December 2026, in three windows of this wallet, with every transaction sent over the Nym mixnet:
+
+| Step                                             | Transaction                                                        |
+| ------------------------------------------------ | ------------------------------------------------------------------ |
+| Alice asks two guests for 0.01 TAZ each, at once | `1c4c81fdc27f73fc956243b0bc7661f506ae7311c60465d3822ee0794bf6b006` |
+| Bob, who has Alice in his contacts, pays         | `25571ca949fdbdd11e9b1664ffd78b33f1ed74e9852d0c44707f5f2503227cdc` |
+| Carol, who does not, pays                        | `3c2e9a6d63d73fdca1f21ce27e1c918a8d29423b4006be478dd49fdc53059451` |
+
+![Alice's table after both guests have paid](docs/testnet-table.png)
+
+All three wallets were then restored from their seeds into new files: the same table came back, fully paid, and both requests
+as paid. The wallets had no Zcash Names, so they signed with their addresses; signing with a name is covered by the tests
+and the playground, and reading names was checked against the live testnet registry.
+
 ## 7. Project limitations
 
 - **New, unaudited cryptography.** Use it on testnet. It reuses the viewing key to make proofs, with separate labels, and no
@@ -119,12 +135,14 @@ registry.
 - The name registry is trusted for which address a name points to.
 - Up to 8 guests, and titles up to 40 characters: a memo has 512 bytes.
 - There is no reminder, cancellation or refund card yet.
+- Sending waits for the Nym mixnet, as everywhere in Zingo. Zingo 3.1.1 draws one exit at random, and if that one is dead, the
+  wait ends only by starting the app again or by turning the mixnet off for the session.
 
 ## What was made when
 
-- **Before the event:** Zingo PC itself, by Zingo Labs and contributors (MIT). This repository is a fork of commit
-  `c784cc43`; its own README is [docs/zingo-pc.md](docs/zingo-pc.md).
-- **At the event:** everything in the table above. `git diff c784cc43..HEAD` shows all of it.
+- **Before the event:** Zingo PC itself, by Zingo Labs and contributors (MIT). This repository is a fork of its
+  release `zingo-pc-3.1.1-210` (`f41bb77c`); its own README is [docs/zingo-pc.md](docs/zingo-pc.md).
+- **At the event:** everything in the table above. `git diff f41bb77c..HEAD` shows all of it.
 - **Libraries:** `@noble/curves`, `@noble/hashes`, `@scure/base`, `zcashname-sdk` (all MIT). Test vectors:
   [zcash-test-vectors](https://github.com/zcash/zcash-test-vectors). The idea of keeping a development profile apart in one
   folder comes from [zingo-petitions](https://github.com/AmanbaiulyAbussagit/zingo-petitions) (MIT).
