@@ -1508,6 +1508,7 @@
     "writing-as-help": "These names point to your address. Anybody could have registered them, so pick one that is yours.",
     "new-name-hint": "This name is not in your contacts. Check every letter of it.",
     "seat-arriving": "Arriving",
-    "refused-name-moved": "A guest's name has moved to another address. Enter it again."
+    "refused-name-moved": "A guest's name has moved to another address. Enter it again.",
+    "own-names-unknown": "Your names cannot be looked up right now, so this wallet signs with its address."
   }
 }

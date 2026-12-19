@@ -1508,6 +1508,7 @@
     "writing-as-help": "Estos nombres apuntan a tu dirección. Cualquiera pudo registrarlos: elige uno que sea tuyo.",
     "new-name-hint": "Este nombre no está en tus contactos. Revisa cada letra.",
     "seat-arriving": "Llegando",
-    "refused-name-moved": "El nombre de un invitado pasó a otra dirección. Escríbelo de nuevo."
+    "refused-name-moved": "El nombre de un invitado pasó a otra dirección. Escríbelo de nuevo.",
+    "own-names-unknown": "Ahora no se pueden consultar tus nombres, así que la cartera firma con su dirección."
   }
 }

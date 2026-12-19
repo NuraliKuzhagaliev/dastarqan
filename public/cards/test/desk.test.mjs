@@ -156,3 +156,16 @@ test("a name that somebody else pointed at a guest is not shown as theirs", asyn
   const { tables } = await desks[0].read(CHAIN);
   assert.equal(tables[0].seats[0].name, undefined);
 });
+
+test("a registry that never answers does not hold the wallet's cards back", async () => {
+  const { wallets } = world({});
+  const desk = createCardDesk({
+    getUfvk: async () => wallets[0].key,
+    getTransfers: async () => [],
+    getOwnAddresses: async () => [wallets[0].address],
+    getClient: () => ({ listNames: () => new Promise(() => {}) }),
+    namesDeadlineMs: 20,
+  });
+  const answer = await desk.read(CHAIN);
+  assert.deepEqual([answer.ok, answer.namesKnown], [true, false]);
+});

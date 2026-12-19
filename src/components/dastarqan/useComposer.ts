@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { ContextApp } from "../../context/ContextAppState";
 import { ipcRenderer } from "../../electronBridge";
 import { useI18n } from "../../i18n/i18n";
@@ -24,17 +24,27 @@ export function useComposer(onReady: (rows: CardRow[]) => void) {
   const { currentWallet } = useContext(ContextApp);
   const [writing, setWriting] = useState<boolean>(false);
   const [problem, setProblem] = useState<string>("");
+  /** Counts the requests, so that an answer to a cancelled one is dropped. */
+  const latest = useRef<number>(0);
 
   const compose = async (channel: Channel, request: object) => {
+    const mine = ++latest.current;
     setWriting(true);
     setProblem("");
     const answer: Answer = await ipcRenderer
       .invoke(channel, currentWallet?.chain_name, request)
       .catch(() => ({ ok: false, reason: "" }));
+    if (mine !== latest.current) return;
     setWriting(false);
     if (answer.ok) onReady(answer.rows);
     else setProblem(t(`dastarqan.refused-${EXPLAINED.has(answer.reason) ? answer.reason : "other"}`));
   };
 
-  return { compose, writing, problem, clearProblem: () => setProblem("") };
+  const cancel = () => {
+    latest.current++;
+    setWriting(false);
+    setProblem("");
+  };
+
+  return { compose, writing, problem, cancel };
 }

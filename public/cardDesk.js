@@ -16,7 +16,21 @@ const REASONS = new Set([
   "already-paid",
 ]);
 const NAMES_PAGE = 500;
+const NAMES_DEADLINE_MS = 8_000;
 const MAX_NAMES = 50_000;
+
+/** Fails when `work` takes too long: the wallet's cards are shown without the registry, as not checked. */
+async function withDeadline(work, ms) {
+  let timer;
+  const late = new Promise((_, fail) => {
+    timer = setTimeout(() => fail(new Error("names-unavailable")), ms);
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /**
  * @param getUfvk async () => the open wallet's viewing key, or ""
@@ -24,6 +38,7 @@ const MAX_NAMES = 50_000;
  * @param getOwnAddresses async () => the open wallet's unified addresses
  * @param getClient (chain) => a zcashname-sdk client, or null
  * @param load async () => the cards library
+ * @param namesDeadlineMs how long that download may take
  * @param namesTtlMs how long one download of the registry's names is used
  */
 function createCardDesk({
@@ -33,6 +48,7 @@ function createCardDesk({
   getClient,
   load = () => import("./cards/index.mjs"),
   namesTtlMs = 30_000,
+  namesDeadlineMs = NAMES_DEADLINE_MS,
 }) {
   let cachedIdentity = { key: "", identity: null };
   const nameLists = new Map();
@@ -48,12 +64,7 @@ function createCardDesk({
     return cachedIdentity.identity;
   }
 
-  /** The whole list of names, so that the registry does not learn which of them matter to this wallet. */
-  async function allNames(chain) {
-    const held = nameLists.get(chain);
-    if (held && Date.now() - held.at < namesTtlMs) return held.names;
-    const client = getClient(chain);
-    if (!client) throw new Error("names-unavailable");
+  async function downloadNames(client) {
     await client.verify?.(); // the registry's own key, against the one built into the SDK
     const names = new Map();
     for (let offset = 0; offset < MAX_NAMES; offset += NAMES_PAGE) {
@@ -61,6 +72,16 @@ function createCardDesk({
       for (const { name, address } of items) if (typeof address === "string") names.set(name, address);
       if (items.length < NAMES_PAGE) break;
     }
+    return names;
+  }
+
+  /** The whole list of names, so that the registry does not learn which of them matter to this wallet. */
+  async function allNames(chain) {
+    const held = nameLists.get(chain);
+    if (held && Date.now() - held.at < namesTtlMs) return held.names;
+    const client = getClient(chain);
+    if (!client) throw new Error("names-unavailable");
+    const names = await withDeadline(downloadNames(client), namesDeadlineMs);
     nameLists.set(chain, { at: Date.now(), names });
     return names;
   }

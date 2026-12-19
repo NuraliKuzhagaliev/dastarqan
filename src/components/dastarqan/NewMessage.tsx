@@ -16,6 +16,7 @@ export type MessageDraft = { address: string; as: string; text: string };
 type NewMessageProps = {
   chain: ServerChainNameEnum;
   me: Desk["me"];
+  namesKnown: boolean;
   contacts: GuestContact[];
   busy: boolean;
   problem: string;
@@ -24,10 +25,20 @@ type NewMessageProps = {
 };
 
 /** A private memo that proves who wrote it, to the one who reads it and to nobody else. */
-const NewMessage: React.FC<NewMessageProps> = ({ chain, me, contacts, busy, problem, onSubmit, onClose }) => {
+const NewMessage: React.FC<NewMessageProps> = ({
+  chain,
+  me,
+  namesKnown,
+  contacts,
+  busy,
+  problem,
+  onSubmit,
+  onClose,
+}) => {
   const { t } = useI18n();
   const [to, setTo] = useState<Guest>(newGuest(1));
-  const [as, setAs] = useState<string>(() => firstSignature(me));
+  const [picked, setPicked] = useState<string | null>(null);
+  const as = picked ?? firstSignature(me);
   const [text, setText] = useState<string>("");
   const left = messageBytesLeft(text, as);
 
@@ -59,14 +70,14 @@ const NewMessage: React.FC<NewMessageProps> = ({ chain, me, contacts, busy, prob
           ))}
         </datalist>
         <GuestRow guest={to} chain={chain} contacts={contacts} onChange={setTo} />
-        <WritingAs me={me} value={as} onChange={setAs} />
+        <WritingAs me={me} namesKnown={namesKnown} value={as} onChange={setPicked} />
         <TextArea
           label={t("dastarqan.message")}
           rows={4}
           value={text}
           tone={left < 0 ? "invalid" : "neutral"}
           help={t("dastarqan.bytes-left", { n: left })}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => setText(e.target.value.replace(/\t/g, " "))}
         />
         <p className={styles.hint}>{t("dastarqan.deniable")}</p>
         {!!problem && <AlertBanner tone="danger">{problem}</AlertBanner>}

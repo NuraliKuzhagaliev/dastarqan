@@ -1508,6 +1508,7 @@
     "writing-as-help": "Estes nomes apontam para o seu endereço. Qualquer pessoa pode tê-los registrado: escolha um que seja seu.",
     "new-name-hint": "Este nome não está nos seus contatos. Confira cada letra.",
     "seat-arriving": "Chegando",
-    "refused-name-moved": "O nome de um convidado mudou de endereço. Digite-o de novo."
+    "refused-name-moved": "O nome de um convidado mudou de endereço. Digite-o de novo.",
+    "own-names-unknown": "Agora não é possível consultar seus nomes, então a carteira assina com o endereço."
   }
 }

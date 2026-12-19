@@ -1,10 +1,11 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { ContextApp } from "../../context/ContextAppState";
 import { AddressKindEnum, SendPageStateClass, ServerChainNameEnum, ToAddrClass } from "../appstate";
 import { SendManyJsonType } from "../send";
 import SendConfirmModal from "../send/components/SendConfirmModal";
 import { useSendFlow } from "../send/useSendFlow";
 import { useI18n } from "../../i18n/i18n";
+import { resolveZnsAlias } from "../../utils/zns";
 import { ZATS } from "../../cards/split";
 import type { CardRow } from "../../cards/types";
 
@@ -14,17 +15,35 @@ export type CardSendProps = {
 };
 
 /**
- * Sends prepared cards the way Send does: the same fee quote, the same name check, the same confirmation and the same
- * authorization. `start` hands it the outputs; the confirmation opens by itself once the fee is known.
+ * idle: nothing to send, or the confirmation has taken over. checking: the names are asked again.
+ * pricing: the fee is being asked for; the confirmation opens by itself once it is known.
  */
+type Stage = "idle" | "checking" | "pricing";
+
+/** How long the wallet may take to say what it can spend before too little money is told. */
+const SPENDABLE_GRACE_MS = 1000;
+
+const asRow = ({ address, name, amount, memo }: CardRow): ToAddrClass =>
+  Object.assign(new ToAddrClass(), {
+    to: address,
+    amount: amount / ZATS,
+    memo,
+    znsAlias: name ? `${name}.zcash` : "",
+  });
+
+/** Sends prepared cards the way Send does: the same fee quote, confirmation and authorization. */
 export function useCardSend({ sendTransaction, followZnsAlias }: CardSendProps) {
   const { t } = useI18n();
-  const { info, totalBalance, mixnetView } = useContext(ContextApp);
+  const { info, totalBalance, mixnetView, currentWallet } = useContext(ContextApp);
   const [page, setPage] = useState<SendPageStateClass>(() => new SendPageStateClass());
+  const [stage, setStage] = useState<Stage>("idle");
   /** Set while there is something to send; the rows alone would not say so, as a page is never without one. */
   const [active, setActive] = useState<boolean>(false);
-  /** Set until the confirmation has opened. */
-  const [pending, setPending] = useState<boolean>(false);
+  const [problem, setProblem] = useState<string>("");
+  /** The addresses the cards were written for. */
+  const written = useRef<string[]>([]);
+  /** Counts the attempts, so that an answer to a cancelled one is dropped. */
+  const attempt = useRef<number>(0);
   const rows = page.toaddrs;
 
   const replaceRows = (toaddrs: ToAddrClass[]) => {
@@ -33,9 +52,19 @@ export function useCardSend({ sendTransaction, followZnsAlias }: CardSendProps) 
     setPage(next);
   };
   const reset = () => {
+    attempt.current++;
     setPage(new SendPageStateClass());
     setActive(false);
-    setPending(false);
+    setStage("idle");
+  };
+  const cancel = () => {
+    reset();
+    setProblem("");
+  };
+  /** The quote goes with the rows, so the next attempt asks for a new one. */
+  const fail = (reason: string) => {
+    reset();
+    setProblem(reason);
   };
 
   const flow = useSendFlow({
@@ -49,34 +78,49 @@ export function useCardSend({ sendTransaction, followZnsAlias }: CardSendProps) 
     followZnsAlias,
   });
 
-  const start = (cards: CardRow[]) => {
-    replaceRows(
-      cards.map(({ address, name, amount, memo }) => {
-        const row = new ToAddrClass();
-        row.to = address;
-        row.amount = amount / ZATS;
-        row.memo = memo;
-        row.znsAlias = name ? `${name}.zcash` : "";
-        return row;
+  /** A name may have moved since the list of names was last read. A payment goes only where it points now. */
+  const namesStillPoint = async (cards: CardRow[]): Promise<string> => {
+    const chain = currentWallet?.chain_name ?? "";
+    const answers = await Promise.all(
+      cards.map(async ({ name, address }) => {
+        if (!name) return "";
+        const answer = await resolveZnsAlias(name, chain, { fresh: true }).catch(() => null);
+        if (answer?.ok) return answer.address === address ? "" : "dastarqan.name-moved";
+        return answer?.reason === "not-found" ? "dastarqan.name-moved" : "dastarqan.refused-names-unavailable";
       }),
     );
-    setActive(true);
-    setPending(true);
+    return answers.find(Boolean) ?? "";
   };
 
-  const { canReview, openModal, modalIsOpen } = flow;
-  useEffect(() => {
-    if (!pending || !canReview) return;
-    setPending(false);
-    openModal();
-    // openModal is new on every render; the two flags decide.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pending, canReview]);
+  const start = async (cards: CardRow[]) => {
+    cancel();
+    const mine = attempt.current;
+    setStage("checking");
+    const moved = await namesStillPoint(cards);
+    if (mine !== attempt.current) return;
+    if (moved) return fail(t(moved));
+    written.current = cards.map(({ address }) => address);
+    replaceRows(cards.map(asRow));
+    setActive(true);
+    setStage("pricing");
+  };
 
-  /** A card is written for one address. A name that moved since needs a new card, not this one at the new address. */
+  const { canReview, openModal, batchError, batchOverSpendable } = flow;
+  useEffect(() => {
+    if (stage !== "pricing") return;
+    if (batchError) return fail(batchError);
+    if (batchOverSpendable) {
+      const timer = setTimeout(() => fail(t("sendscreen.over-spendable")), SPENDABLE_GRACE_MS);
+      return () => clearTimeout(timer);
+    }
+    if (canReview) openModal().then(() => setStage("idle"));
+    // The functions are new on every render; what they act on is listed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, canReview, batchError, batchOverSpendable]);
+
+  /** A card is written for one address. If a name moved while the confirmation was open, it needs a new card. */
   const sendUnmoved = async (sendJson: SendManyJsonType[]): Promise<string> => {
-    if (Object.values(flow.znsChecks).some((check) => check.kind === "changed"))
-      throw new Error(t("dastarqan.name-moved"));
+    if (rows.some((row, i) => row.to !== written.current[i])) throw new Error(t("dastarqan.name-moved"));
     return flow.sendAndFollowNames(sendJson);
   };
 
@@ -96,14 +140,6 @@ export function useCardSend({ sendTransaction, followZnsAlias }: CardSendProps) 
     />
   );
 
-  return {
-    start,
-    cancel: reset,
-    modal,
-    open: modalIsOpen,
-    /** The fee is being asked for. */
-    busy: pending && !flow.batchError && !(flow.canSend && mixnetView.sendBlocked),
-    problem: pending ? flow.batchError : "",
-    waitingForMixnet: pending && flow.canSend && mixnetView.sendBlocked,
-  };
+  const waitingForMixnet = stage === "pricing" && flow.canSend && mixnetView.sendBlocked;
+  return { start, cancel, modal, problem, waitingForMixnet, busy: stage !== "idle" && !waitingForMixnet };
 }

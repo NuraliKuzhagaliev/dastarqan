@@ -21,6 +21,7 @@ type NewTableProps = {
   chain: ServerChainNameEnum;
   currency: string;
   me: Desk["me"];
+  namesKnown: boolean;
   contacts: GuestContact[];
   busy: boolean;
   problem: string;
@@ -31,10 +32,21 @@ type NewTableProps = {
 type SplitMode = "even" | "custom";
 
 /** Who was there and what it cost: the form that becomes one request for every guest. */
-const NewTable: React.FC<NewTableProps> = ({ chain, currency, me, contacts, busy, problem, onSubmit, onClose }) => {
+const NewTable: React.FC<NewTableProps> = ({
+  chain,
+  currency,
+  me,
+  namesKnown,
+  contacts,
+  busy,
+  problem,
+  onSubmit,
+  onClose,
+}) => {
   const { t } = useI18n();
   const [title, setTitle] = useState<string>("");
-  const [as, setAs] = useState<string>(() => firstSignature(me));
+  const [picked, setPicked] = useState<string | null>(null);
+  const as = picked ?? firstSignature(me);
   const [mode, setMode] = useState<SplitMode>("even");
   const [billText, setBillText] = useState<string>("");
   const [withMe, setWithMe] = useState<boolean>(true);
@@ -98,9 +110,9 @@ const NewTable: React.FC<NewTableProps> = ({ chain, currency, me, contacts, busy
           placeholder={t("dastarqan.occasion-placeholder")}
           value={title}
           maxLength={MAX_TITLE}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => setTitle(e.target.value.replace(/\t/g, " "))}
         />
-        <WritingAs me={me} value={as} onChange={setAs} />
+        <WritingAs me={me} namesKnown={namesKnown} value={as} onChange={setPicked} />
         <div className={styles.bill}>
           <Segmented<SplitMode>
             label={t("dastarqan.split")}

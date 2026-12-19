@@ -5,6 +5,7 @@ import { ServerChainNameEnum } from "../appstate";
 import { addressNames } from "../addressBook/AddressbookImpl";
 import { useI18n } from "../../i18n/i18n";
 import { zecText } from "../../cards/split";
+import { useDiscreet } from "../common/useDiscreet";
 import { useCards } from "../../cards/useCards";
 import AlertBanner from "../ui/AlertBanner";
 import Button from "../ui/Button";
@@ -25,6 +26,7 @@ type Form = "none" | "table" | "message";
 /** Shared bills: what friends ask of this wallet, with proof of who asks, and what it asks of them. */
 const Dastarqan: React.FC<CardSendProps> = (sendProps) => {
   const { t } = useI18n();
+  const { hide } = useDiscreet();
   const { addressBook, currentWallet, info, readOnly } = useContext(ContextApp);
   const chain = currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName;
   const currency = info.currencyName || (chain === ServerChainNameEnum.mainChainName ? "ZEC" : "TAZ");
@@ -32,7 +34,7 @@ const Dastarqan: React.FC<CardSendProps> = (sendProps) => {
   const send = useCardSend(sendProps);
   const [form, setForm] = useState<Form>("none");
   const [payingKey, setPayingKey] = useState<string>("");
-  const { compose, writing, problem, clearProblem } = useComposer((rows) => {
+  const { compose, writing, problem, cancel } = useComposer((rows) => {
     setForm("none");
     send.start(rows);
   });
@@ -48,26 +50,34 @@ const Dastarqan: React.FC<CardSendProps> = (sendProps) => {
             (e.chain ?? ServerChainNameEnum.mainChainName) === chain &&
             /^u(test)?1/.test(e.address),
         )
-        .map(({ label, address }) => ({ label, address })),
+        .map(({ label, address, znsAlias }) => ({ label, address, alias: znsAlias || undefined })),
     [addressBook, chain],
   );
 
   const openForm = (next: Form) => {
-    clearProblem();
+    cancel();
     send.cancel();
     setForm(next);
   };
   const pay = (key: string) => {
+    send.cancel();
     setPayingKey(key);
     compose("cards:pay-request", { key });
   };
 
+  const closeForm = () => {
+    cancel();
+    setForm("none");
+  };
+  /** One payment at a time: a form opened meanwhile would be covered by its confirmation. */
+  const sending = (writing && form === "none") || send.busy;
+
   const actions = !readOnly && desk && (
     <div className={styles.actions}>
-      <Button variant="secondary" icon={PenLineIcon} onClick={() => openForm("message")}>
+      <Button variant="secondary" icon={PenLineIcon} disabled={sending} onClick={() => openForm("message")}>
         {t("dastarqan.new-message")}
       </Button>
-      <Button variant="primary" icon={PlusIcon} onClick={() => openForm("table")}>
+      <Button variant="primary" icon={PlusIcon} disabled={sending} onClick={() => openForm("table")}>
         {t("dastarqan.new-table")}
       </Button>
     </div>
@@ -78,7 +88,8 @@ const Dastarqan: React.FC<CardSendProps> = (sendProps) => {
     contacts,
     busy: writing,
     problem,
-    onClose: () => setForm("none"),
+    namesKnown: !!desk?.namesKnown,
+    onClose: closeForm,
   };
   const strayed = desk?.strays.reduce((sum, { amount }) => sum + amount, 0) ?? 0;
   const trouble = form === "none" ? problem || send.problem : "";
@@ -113,7 +124,8 @@ const Dastarqan: React.FC<CardSendProps> = (sendProps) => {
               contact={contactOf.get(request.sender?.address ?? "")}
               currency={currency}
               canPay={!readOnly}
-              busy={payingKey === request.key && (writing || send.busy)}
+              busy={sending && payingKey === request.key}
+              disabled={sending}
               onPay={() => pay(request.key)}
             />
           ))}
@@ -130,7 +142,9 @@ const Dastarqan: React.FC<CardSendProps> = (sendProps) => {
       )}
 
       {strayed > 0 && (
-        <AlertBanner tone="warning">{t("dastarqan.stray", { amount: `${zecText(strayed)} ${currency}` })}</AlertBanner>
+        <AlertBanner tone="warning">
+          {t("dastarqan.stray", { amount: hide(`${zecText(strayed)} ${currency}`) })}
+        </AlertBanner>
       )}
 
       {form === "table" && (

@@ -13,7 +13,8 @@ export type Guest = { id: number; text: string; address: string; name?: string; 
 
 export const newGuest = (id: number): Guest => ({ id, text: "", address: "", amountText: "" });
 
-export type GuestContact = { label: string; address: string };
+/** `alias`: the Zcash Name the contact was saved from. */
+export type GuestContact = { label: string; address: string; alias?: string };
 
 type GuestRowProps = {
   guest: Guest;
@@ -35,9 +36,12 @@ const GuestRow: React.FC<GuestRowProps> = ({ guest, chain, contacts, problem, sh
   const typed = guest.text.trim();
   const contact = contacts.find((c) => c.label.toLowerCase() === typed.toLowerCase());
   const isAddress = ADDRESS.test(typed);
-  const lookup = useNameLookup(contact || isAddress ? "" : nameQueryOf(typed), chain);
-  const found = contact?.address ?? (isAddress ? typed : lookup.kind === "found" ? lookup.address : "");
-  const name = !contact && lookup.kind === "found" ? lookup.name.split(".")[0] : undefined;
+  // A contact saved from a name is asked for where the name points now, which is where it will be paid from.
+  const query = contact ? (contact.alias ?? "") : isAddress ? "" : nameQueryOf(typed);
+  const lookup = useNameLookup(query, chain);
+  const fixed = contact && !contact.alias ? contact.address : isAddress ? typed : "";
+  const found = fixed || (query && lookup.kind === "found" ? lookup.address : "");
+  const name = !fixed && found && lookup.kind === "found" ? lookup.name.split(".")[0] : undefined;
 
   useEffect(() => {
     if (guest.address !== found || guest.name !== name) onChange({ ...guest, address: found, name });

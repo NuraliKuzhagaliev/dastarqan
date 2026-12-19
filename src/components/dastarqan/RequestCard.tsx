@@ -3,6 +3,7 @@ import { useI18n } from "../../i18n/i18n";
 import { zecText } from "../../cards/split";
 import type { CardRequest } from "../../cards/types";
 import { formatWhen } from "../../utils/dates";
+import { useDiscreet } from "../common/useDiscreet";
 import { StatusPill } from "../ui/Badge";
 import Button from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -15,12 +16,14 @@ type RequestCardProps = {
   currency: string;
   canPay: boolean;
   busy: boolean;
+  disabled: boolean;
   onPay: () => void;
 };
 
 /** One request for money. Only a proven one can be paid from here. */
-const RequestCard: React.FC<RequestCardProps> = ({ request, contact, currency, canPay, busy, onPay }) => {
+const RequestCard: React.FC<RequestCardProps> = ({ request, contact, currency, canPay, busy, disabled, onPay }) => {
   const { t, language } = useI18n();
+  const { hide } = useDiscreet();
   const { trust, sender } = request;
   const proven = trust === "verified";
   const doubtful = !proven && trust !== "unchecked";
@@ -41,13 +44,13 @@ const RequestCard: React.FC<RequestCardProps> = ({ request, contact, currency, c
         </div>
         <div className={styles.requestPay}>
           <span className={`${styles.requestAmount} ${doubtful ? styles.struck : ""}`}>
-            {zecText(request.amount)} {currency}
+            {hide(`${zecText(request.amount)} ${currency}`)}
           </span>
           {request.settled && <StatusPill tone="accent">{t("dastarqan.you-paid")}</StatusPill>}
           {!request.settled && proven && canPay && (
-            <Button variant="primary" busy={busy} onClick={onPay}>
+            <Button variant="primary" busy={busy} disabled={disabled} onClick={onPay}>
               {request.paid > 0
-                ? t("dastarqan.pay-rest", { amount: `${zecText(request.amount - request.paid)} ${currency}` })
+                ? t("dastarqan.pay-rest", { amount: hide(`${zecText(request.amount - request.paid)} ${currency}`) })
                 : t("dastarqan.pay")}
             </Button>
           )}

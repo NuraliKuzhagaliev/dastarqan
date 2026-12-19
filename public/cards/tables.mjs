@@ -4,7 +4,7 @@ import { bytesToHex, concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { looksLikeCard, provenBy, readCard } from "./card.mjs";
 import { toLittleEndian } from "./pallas.mjs";
 import { receiverFromAddress, receiverFromBytes } from "./proof.mjs";
-import { encodeAddress } from "./unified.mjs";
+import { decodeUnified, encodeAddress } from "./unified.mjs";
 
 /**
  * The number of a table this wallet opens: a code over the table's own details that only the holder of this viewing
@@ -153,13 +153,23 @@ function seatState({ received, arriving, amount }) {
   return received + arriving === 0 ? "waiting" : "short";
 }
 
+/** One receiver can be written as several addresses, so payments are matched by the receiver. */
+const sameReceiver = (a, b) =>
+  a === b || attempt(() => bytesToHex(decodeUnified(a).orchard) === bytesToHex(decodeUnified(b).orchard)) === true;
+
 /** Adds what this wallet already paid, from its own sent receipts. */
 async function settle(transfers, requests, identity) {
   for (const transfer of transfers) {
     if (transfer.direction !== "sent" || !alive(transfer)) continue;
     const card = onlyCard(transfer);
     if (card?.type !== "paid") continue;
-    const request = requests.get(`${seatKey(card.table, card.seat)}:${transfer.address}`);
+    const request = requests.find(
+      ({ trust, table, seat, sender }) =>
+        trust === "verified" &&
+        table === card.table &&
+        seat === card.seat &&
+        sameReceiver(sender.address, transfer.address),
+    );
     if (!request) continue;
     // A payment link can carry a receipt that somebody else wrote, which the organiser will not accept.
     const ours = await remembered(identity, `sent ${transfer.address} ${transfer.memos[0]}`, () =>
@@ -220,7 +230,7 @@ export async function readWallet({ transfers, identity, resolveName }) {
       requests.set(key, { ...entry, key, seat, seats, amount, to, paid: 0 });
     }
   }
-  await settle(oldestFirst, requests, identity);
+  await settle(oldestFirst, [...requests.values()], identity);
 
   return {
     tables: [...tables.values()].map(finishTable).sort((a, b) => b.issuedAt - a.issuedAt),

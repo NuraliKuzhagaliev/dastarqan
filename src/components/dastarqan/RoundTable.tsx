@@ -13,7 +13,9 @@ type RoundTableProps = { table: DinnerTable; contactOf: Map<string, string> };
 
 /** The table from above: a seat for every guest, lit when its share has arrived. Decoration; the list says it all. */
 const RoundTable: React.FC<RoundTableProps> = ({ table, contactOf }) => {
-  const share = table.asked > 0 ? Math.min(1, table.received / table.asked) : 0;
+  // Seat by seat, so that one guest who paid too much does not cover for another.
+  const covered = table.seats.reduce((sum, { received, amount }) => sum + Math.min(received, amount), 0);
+  const share = table.asked > 0 ? covered / table.asked : 0;
   return (
     <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className={styles.round} aria-hidden="true">
       <circle cx={CENTER} cy={CENTER} r={RING + 8} className={styles.cloth} />

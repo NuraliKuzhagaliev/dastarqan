@@ -1,11 +1,12 @@
 import React from "react";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { render } from "../../test-utils";
 import { AddressBookEntryClass, InfoClass, ServerChainNameEnum, WalletType } from "../appstate";
 import { ipcRenderer, native } from "../../electronBridge";
 import { StaticI18n } from "../../i18n/i18n";
 import type { CardRequest, Desk } from "../../cards/types";
 import { UNKNOWN_MIXNET_VIEW } from "../../rpc/components/mixnetPresenter";
+import { _clearZnsCacheForTests } from "../../utils/zns";
 import Dastarqan from "./Dastarqan";
 
 jest.mock("../../electronBridge");
@@ -65,7 +66,9 @@ const show = (overrides = {}) =>
 beforeEach(() => {
   invoke.mockReset();
   (native.get_spendable_balance_with_address as jest.Mock).mockResolvedValue('{"spendable_balance": 100000000}');
-  (native.send as jest.Mock).mockResolvedValue('{"fee": 15000}');
+  sendTransaction.mockReset();
+  _clearZnsCacheForTests();
+  (native.send as jest.Mock).mockReset().mockResolvedValue('{"fee": 15000}');
   (native.clear_proposal as jest.Mock).mockResolvedValue("");
 });
 
@@ -105,6 +108,94 @@ describe("Dastarqan", () => {
     expect(within(dialog).getByText("Dinner")).toBeInTheDocument();
     expect(within(dialog).queryByText(/zcard1/)).not.toBeInTheDocument();
     expect(sendTransaction).not.toHaveBeenCalled();
+  });
+
+  describe("paying", () => {
+    const answers = {
+      "cards:pay-request": { ok: true, rows: [{ address: ALIYA, name: "aliya", amount: 1_250_000, memo: CARD }] },
+      "zns:resolve": { ok: true, address: ALIYA },
+      "spend:authorize": true,
+    };
+    const pay = async () => fireEvent.click(await screen.findByRole("button", { name: "Pay" }));
+    const confirmation = () => screen.findByRole("dialog", {}, { timeout: 3000 });
+    const savedAt = (address: string) =>
+      Object.assign(new AddressBookEntryClass("Aliya", address, ServerChainNameEnum.testChainName), {
+        znsAlias: "aliya.zcash",
+      });
+
+    it("reaches a contact whose name has moved, at its new address", async () => {
+      mainSays({ requests: [request] }, answers);
+      sendTransaction.mockResolvedValue("txid1");
+      show({ addressBook: [savedAt(BOLAT)] });
+      await pay();
+      fireEvent.click(
+        within(await confirmation())
+          .getAllByRole("button")
+          .at(-1)!,
+      );
+      await waitFor(() => expect(sendTransaction).toHaveBeenCalled());
+      expect(sendTransaction.mock.calls[0][0][0].address).toBe(ALIYA);
+    });
+
+    it("stops when the name points elsewhere by now", async () => {
+      mainSays({ requests: [request] }, { ...answers, "zns:resolve": { ok: true, address: BOLAT } });
+      show();
+      await pay();
+      expect(await screen.findByText(/This name has moved/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Pay" })).toBeEnabled();
+    });
+
+    it("says when there is not enough money", async () => {
+      (native.get_spendable_balance_with_address as jest.Mock).mockResolvedValue('{"spendable_balance": 1000}');
+      mainSays({ requests: [request] }, answers);
+      show();
+      await pay();
+      expect(await screen.findByText(/spendable/i, {}, { timeout: 4000 })).toBeInTheDocument();
+      expect(screen.queryByText(/Calculating/)).not.toBeInTheDocument();
+    });
+
+    it("asks for the fee again after a failure", async () => {
+      (native.send as jest.Mock).mockRejectedValueOnce(new Error("server is away"));
+      mainSays({ requests: [request] }, answers);
+      show();
+      await pay();
+      expect(await screen.findByText(/server is away/, {}, { timeout: 3000 })).toBeInTheDocument();
+      await pay();
+      expect(await confirmation()).toBeInTheDocument();
+      expect(screen.queryByText(/server is away/)).not.toBeInTheDocument();
+    });
+
+    it("lets no form open until the confirmation does", async () => {
+      mainSays({ requests: [request] }, answers);
+      show();
+      await pay();
+      expect(screen.getByRole("button", { name: "Split a bill" })).toBeDisabled();
+      await confirmation();
+    });
+
+    it("forgets a message that was cancelled while it was being written", async () => {
+      let answer: (value: unknown) => void = () => undefined;
+      mainSays({}, { ...answers, "cards:write-message": new Promise((done) => (answer = done)) });
+      show();
+      fireEvent.click(await screen.findByRole("button", { name: "Signed message" }));
+      fireEvent.change(screen.getByLabelText("Guest"), { target: { value: BOLAT } });
+      fireEvent.change(screen.getByLabelText("Message"), { target: { value: "hi" } });
+      const sign = screen.getByRole("button", { name: "Sign and review" });
+      await waitFor(() => expect(sign).toBeEnabled());
+      fireEvent.click(sign);
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      await act(async () => answer({ ok: true, rows: [{ address: BOLAT, amount: 0, memo: CARD }] }));
+      await act(() => new Promise<void>((done) => setTimeout(done, 700)));
+      expect(native.send).not.toHaveBeenCalled();
+      expect(screen.queryByText(/Calculating/)).not.toBeInTheDocument();
+    });
+  });
+
+  it("hides amounts in discreet mode", async () => {
+    mainSays({ requests: [request] });
+    show({ discreet: true });
+    expect(await screen.findByText("Dinner at Navat")).toBeInTheDocument();
+    expect(screen.queryByText(/0\.0125/)).not.toBeInTheDocument();
   });
 
   it.each([
