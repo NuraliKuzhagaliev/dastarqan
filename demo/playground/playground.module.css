@@ -147,3 +147,9 @@
 .walletTabs {
   padding: var(--space-16) var(--space-16) 0;
 }
+
+@media (max-width: 400px) {
+  .wallet {
+    --canvas-pad-x: var(--space-8);
+  }
+}
