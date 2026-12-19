@@ -2502,10 +2502,12 @@
   dependencies:
     eslint-scope "5.1.1"
 
-"@noble/ed25519@^2.0.0":
-  version "2.3.0"
-  resolved "https://registry.yarnpkg.com/@noble/ed25519/-/ed25519-2.3.0.tgz#df0dbe424cfd7da4968b956b819c15db5fbe7f21"
-  integrity sha512-M7dvXL2B92/M7dw9+gzuydL8qn/jiqNHaoR3Q+cb1q1GHV7uwE17WCyFMG+Y+TZb5izcaXk5TdJRrDUxHXL78A==
+"@noble/curves@^2.5.1":
+  version "2.5.1"
+  resolved "https://registry.yarnpkg.com/@noble/curves/-/curves-2.5.1.tgz#b482bf4cdde2fd5ee30d98b57de0dbb7597041ff"
+  integrity sha512-1FShlPp+nntgIrpGmAShGLiF/hOJGFV7oP99Wckc1VQEXnt9NURZQqXwdAe9f/1lC3tbYs30ca3tiGI/Kg0wdQ==
+  dependencies:
+    "@noble/hashes" "2.5.1"
 
 "@noble/hashes@1.4.0":
   version "1.4.0"
@@ -2516,6 +2518,11 @@
   version "1.8.0"
   resolved "https://registry.yarnpkg.com/@noble/hashes/-/hashes-1.8.0.tgz#cee43d801fcef9644b11b8194857695acd5f815a"
   integrity sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==
+
+"@noble/hashes@2.5.1":
+  version "2.5.1"
+  resolved "https://registry.yarnpkg.com/@noble/hashes/-/hashes-2.5.1.tgz#28ca68ac4244b2f989330d09c70d9d9e28acf594"
+  integrity sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==
 
 "@noble/hashes@^1.8.0":
   version "1.8.2"
@@ -2849,6 +2856,11 @@
   version "1.16.1"
   resolved "https://registry.yarnpkg.com/@rushstack/eslint-patch/-/eslint-patch-1.16.1.tgz#4f97581e114fc79f246cee3723a5c4edd3b62415"
   integrity sha512-TvZbIpeKqGQQ7X0zSCvPH9riMSFQFSggnfBjFZ1mEoILW+UuXCKwOoPcgjMwiUtRqFZ8jWhPJc4um14vC6I4ag==
+
+"@scure/base@^2.0.0":
+  version "2.5.1"
+  resolved "https://registry.yarnpkg.com/@scure/base/-/base-2.5.1.tgz#95a5877043dd63544a3f66f28e85efb12d40db94"
+  integrity sha512-pi38Cjk4fPUzffos11L3gf7w5WQMcY1PUG96T7FNb7OOdUxpvJaKg/SCSU/O8xaDqoJdcfDj1w3bz75wYW6fqQ==
 
 "@sinclair/typebox@^0.27.8":
   version "0.27.10"
@@ -12803,11 +12815,9 @@ yocto-queue@^1.0.0:
   resolved "https://registry.yarnpkg.com/yocto-queue/-/yocto-queue-1.2.2.tgz#3e09c95d3f1aa89a58c114c99223edf639152c00"
   integrity sha512-4LCcse/U2MHZ63HAJVE+v71o7yOdIe4cZ70Wpf8D/IyjDKYQLV5GD46B+hSTjJsvV5PztjvHoU580EftxjDZFQ==
 
-zcashname-sdk@^0.12.0:
-  version "0.12.0"
-  resolved "https://registry.yarnpkg.com/zcashname-sdk/-/zcashname-sdk-0.12.0.tgz#e6023c9bc297d9cf5eeaeb576758c30a9c7df408"
-  integrity sha512-KW1NrurpSX9ezOWL8MFlb7JrzyiyodbD3M9X/O5ExD6BBMZJqciBlyRGhZHyl6OSuMSdXFJTX/3RYdChosgccw==
+zcashname-sdk@^0.19.0:
+  version "0.19.0"
+  resolved "https://registry.yarnpkg.com/zcashname-sdk/-/zcashname-sdk-0.19.0.tgz#c95179d30d22480856378b714aa0dcec705d58d1"
+  integrity sha512-IMkqS9IuJdAZhK1n8sjJ5tFeikfExMhdMCT6cIzZe/A2gOzBMLuVzIlygvx50Ax9kgUPVnIX9w4Wcgbn9HkgOQ==
   dependencies:
-    "@noble/ed25519" "^2.0.0"
-    "@noble/hashes" "^2.2.0"
     bech32 "^2.0.0"

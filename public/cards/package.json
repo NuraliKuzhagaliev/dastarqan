@@ -1,0 +1,10 @@
+{
+  "name": "zcash-cards",
+  "description": "Shielded memos that prove who wrote them, to their recipient only",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "exports": "./index.mjs",
+  "scripts": { "test": "node --test" }
+}

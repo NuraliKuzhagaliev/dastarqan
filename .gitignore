@@ -56,3 +56,6 @@ src/swap/swapKitSecrets.ts
 
 # SES shim staged into public/ by scripts/stage-ses.js
 public/vendor/
+
+# VC++ runtime next to a prebuilt native.node
+/src/vcruntime140*.dll
