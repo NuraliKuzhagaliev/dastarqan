@@ -122,8 +122,17 @@ One dinner for three, 20 December 2026, in three windows of this wallet, with ev
 ![Alice's table after both guests have paid](docs/testnet-table.png)
 
 All three wallets were then restored from their seeds into new files: the same table came back, fully paid, and both requests
-as paid. The wallets had no Zcash Names, so they signed with their addresses; signing with a name is covered by the tests
-and the playground, and reading names was checked against the live testnet registry.
+as paid.
+
+Alice then registered a real testnet name and asked again, under it:
+
+| Step                                          | Transaction                                                        |
+| --------------------------------------------- | ------------------------------------------------------------------ |
+| The registry records `aliyadastarqan.zcash`   | `7a2c9716da811f969b3081c6eee492d2d100110c7a326cf0c170080574e2ab02` |
+| Alice asks both guests, signed with that name | `1912947991223b49635a90ce9723338cdf7829976f8407a3008e573a0a3bd90c` |
+| Carol sees the name proven, and pays          | `ccd75a7f199ab38c90408d4b8d30394f12aa5db6d9fb6a08e9fc638e915702e4` |
+
+![Carol's screen: the same author without a name, and proven to be aliyadastarqan.zcash](docs/testnet-proven.png)
 
 ## 7. Project limitations
 
