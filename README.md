@@ -68,8 +68,9 @@ npx --yes yarn@1.22.22 setup
 
 That is enough for the playground and all tests. The wallet itself also needs Zingo's engine:
 
-- Windows x64: `node demo/setup.mjs` takes it out of the official Zingo PC 3.1.1 release (287 MB, checksum verified).
-- Other systems: `npx --yes yarn@1.22.22 neon` compiles it, which needs Rust and CMake, as for
+- Windows x64: `node demo/setup.mjs` takes it out of the official Zingo PC 3.1.1 (210) release, which this fork is
+  based on (287 MB, checksum verified).
+- Other systems: `npx --yes yarn@1.22.22 neon` and then `npx --yes yarn@1.22.22 mixnet` compile it, which needs Rust and CMake, as for
   [Zingo PC](docs/zingo-pc.md).
 
 No API keys and no environment variables are needed.
