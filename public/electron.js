@@ -968,6 +968,19 @@ ipcMain.handle("zns:resolve", async (_e, name, chain) => {
   }
 });
 
+// Cards: shielded memos that prove who wrote them (public/cards, public/cardDesk.js).
+const cardDesk = require("./cardDesk").createCardDesk({
+  getUfvk: () => openWalletUfvk(),
+  getTransfers: async () => JSON.parse(await requireNative("get_value_transfers").get_value_transfers()).value_transfers ?? [],
+  getOwnAddresses: async () =>
+    JSON.parse(await requireNative("get_unified_addresses").get_unified_addresses()).map((each) => each.encoded_address),
+  getClient: getZnsClient,
+});
+ipcMain.handle("cards:read", (_e, chain) => cardDesk.read(chain));
+ipcMain.handle("cards:new-table", (_e, chain, request) => cardDesk.newTable(chain, request));
+ipcMain.handle("cards:pay-request", (_e, chain, request) => cardDesk.payRequest(chain, request));
+ipcMain.handle("cards:write-message", (_e, chain, request) => cardDesk.writeMessage(chain, request));
+
 ipcMain.handle("loadSettings", async () => {
   const all = settings.getSync("all");
   const requireDeviceAuth = await getRequireAuth();
