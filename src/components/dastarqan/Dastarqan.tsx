@@ -74,12 +74,13 @@ const Dastarqan: React.FC<CardSendProps> = (sendProps) => {
   );
   const formProps = {
     chain,
-    names: desk?.me.names ?? [],
+    me: desk?.me ?? { names: [], address: "" },
     contacts,
     busy: writing,
     problem,
     onClose: () => setForm("none"),
   };
+  const strayed = desk?.strays.reduce((sum, { amount }) => sum + amount, 0) ?? 0;
   const trouble = form === "none" ? problem || send.problem : "";
 
   return (
@@ -128,11 +129,9 @@ const Dastarqan: React.FC<CardSendProps> = (sendProps) => {
         </section>
       )}
 
-      {desk?.strays.map((stray) => (
-        <AlertBanner key={stray.txid} tone="warning">
-          {t("dastarqan.stray", { amount: `${zecText(stray.amount)} ${currency}`, title: stray.title })}
-        </AlertBanner>
-      ))}
+      {strayed > 0 && (
+        <AlertBanner tone="warning">{t("dastarqan.stray", { amount: `${zecText(strayed)} ${currency}` })}</AlertBanner>
+      )}
 
       {form === "table" && (
         <NewTable {...formProps} currency={currency} onSubmit={(draft) => compose("cards:new-table", draft)} />

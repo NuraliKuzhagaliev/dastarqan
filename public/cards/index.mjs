@@ -12,5 +12,5 @@ export {
   writeCard,
 } from "./card.mjs";
 export { identityFromViewingKey, receiverFromAddress, receiverFromBytes } from "./proof.mjs";
-export { readWallet } from "./tables.mjs";
+export { readWallet, tableNumber } from "./tables.mjs";
 export { decodeUnified, encodeAddress, encodeViewingKey } from "./unified.mjs";

@@ -3,7 +3,15 @@ export type Trust = "verified" | "unproven" | "unknown-name" | "unchecked" | "br
 
 export type CardSender = { name?: string; address?: string };
 
-type Arrived = { txid: string; time: number; confirmations: number; text: string; trust: Trust; sender?: CardSender };
+type Arrived = {
+  txid: string;
+  time: number;
+  confirmations: number;
+  alone: boolean;
+  text: string;
+  trust: Trust;
+  sender?: CardSender;
+};
 
 export type CardMessage = Arrived;
 
@@ -16,7 +24,7 @@ export type CardRequest = Arrived & {
   settled: boolean;
 };
 
-export type SeatState = "waiting" | "short" | "paid" | "over";
+export type SeatState = "waiting" | "short" | "arriving" | "paid" | "over";
 
 export type Seat = {
   seat: number;
@@ -24,6 +32,8 @@ export type Seat = {
   name?: string;
   amount: number;
   received: number;
+  /** Seen on the network, not yet in a block. */
+  arriving: number;
   payments: { txid: string; amount: number; confirmations: number; time: number }[];
   state: SeatState;
 };
@@ -44,7 +54,7 @@ export type Desk = {
   tables: DinnerTable[];
   requests: CardRequest[];
   messages: CardMessage[];
-  strays: { txid: string; amount: number; time: number; title: string }[];
+  strays: { txid: string; amount: number; time: number }[];
 };
 
 /** One output that the main process prepared: its memo is the finished card. */

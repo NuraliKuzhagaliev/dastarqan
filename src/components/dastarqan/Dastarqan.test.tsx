@@ -16,6 +16,8 @@ const ALIYA = `utest1${"a".repeat(120)}`;
 const wallet = { id: 1, chain_name: ServerChainNameEnum.testChainName, uri: "" } as WalletType;
 const info = Object.assign(new InfoClass(""), { currencyName: "TAZ" });
 
+const CARD = `Dinner\nzcard1.${"x".repeat(50)}.${"y".repeat(171)}`;
+
 const emptyDesk: Desk = {
   me: { names: ["aliya"], address: ALIYA },
   namesKnown: true,
@@ -29,6 +31,7 @@ const request: CardRequest = {
   txid: "tx1",
   time: 1_766_200_000,
   confirmations: 1,
+  alone: true,
   text: "Dinner at Navat",
   trust: "verified",
   sender: { name: "aliya", address: ALIYA },
@@ -86,13 +89,14 @@ describe("Dastarqan", () => {
       {
         "cards:pay-request": {
           ok: true,
-          rows: [{ address: ALIYA, name: "aliya", amount: 1_250_000, memo: "Dinner\nzcard1.x.y" }],
+          rows: [{ address: ALIYA, name: "aliya", amount: 1_250_000, memo: CARD }],
         },
         "zns:resolve": { ok: true, address: ALIYA },
       },
     );
     show();
     expect(await screen.findByText("Proven: aliya.zcash")).toBeInTheDocument();
+    expect(screen.getByText(/Check every letter/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Pay" }));
     expect(invoke).toHaveBeenCalledWith("cards:pay-request", "test", { key: "k1" });
     const dialog = await screen.findByRole("dialog", {}, { timeout: 3000 });
@@ -134,7 +138,7 @@ describe("Dastarqan", () => {
   });
 
   it("shows who has paid at a table", async () => {
-    const seat = { address: BOLAT, amount: 1000, payments: [] };
+    const seat = { address: BOLAT, amount: 1000, arriving: 0, payments: [] };
     mainSays({
       tables: [
         {
@@ -172,10 +176,10 @@ describe("Dastarqan", () => {
     fireEvent.click(ask());
     expect(invoke).toHaveBeenCalledWith("cards:new-table", "test", {
       title: "Dinner",
-      as: "aliya",
+      as: "",
       seats: [
-        { address: BOLAT, amount: 1_000_000 },
-        { address: `utest1${"d".repeat(120)}`, amount: 1_000_000 },
+        { address: BOLAT, name: "bolat", amount: 1_000_000 },
+        { address: `utest1${"d".repeat(120)}`, name: undefined, amount: 1_000_000 },
       ],
     });
     expect(await screen.findByText("That is your own address.")).toBeInTheDocument();

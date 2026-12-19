@@ -1,22 +1,33 @@
 import React from "react";
 import { useI18n } from "../../i18n/i18n";
+import { chooseName, chosenName } from "../../cards/signature";
+import type { Desk } from "../../cards/types";
 import Select from "../ui/Select";
 import styles from "./Dastarqan.module.css";
 
-type WritingAsProps = { names: string[]; value: string; onChange: (name: string) => void };
+type Me = Desk["me"];
+
+/** The signature a form starts with: the one this wallet chose last. */
+export const firstSignature = (me: Me): string => chosenName(me.address, me.names);
+
+type WritingAsProps = { me: Me; value: string; onChange: (name: string) => void };
 
 /** Which of the wallet's Zcash Names signs, or its address. */
-const WritingAs: React.FC<WritingAsProps> = ({ names, value, onChange }) => {
+const WritingAs: React.FC<WritingAsProps> = ({ me, value, onChange }) => {
   const { t } = useI18n();
-  if (names.length === 0) return <p className={styles.hint}>{t("dastarqan.no-own-name")}</p>;
+  if (me.names.length === 0) return <p className={styles.hint}>{t("dastarqan.no-own-name")}</p>;
   return (
     <Select
       label={t("dastarqan.writing-as")}
+      help={t("dastarqan.writing-as-help")}
       value={value}
-      onChange={(e) => onChange(e.target.value)}
+      onChange={(e) => {
+        chooseName(me.address, e.target.value);
+        onChange(e.target.value);
+      }}
       options={[
-        ...names.map((name) => ({ value: name, label: `${name}.zcash` })),
         { value: "", label: t("dastarqan.my-address") },
+        ...me.names.map((name) => ({ value: name, label: `${name}.zcash` })),
       ]}
     />
   );

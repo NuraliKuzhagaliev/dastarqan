@@ -80,7 +80,7 @@ export function sign({ from, to, message, identity }) {
   const other = 1 - mine;
   const receivers = [from, to];
   // Mixed with the key and the message, so a bad random source alone cannot reveal the key.
-  const nonce = scalar("ZCard1_Nonce", randomBytes(64), toLittleEndian(identity.secret), message);
+  const nonce = scalar("ZCard1_Nonce", randomBytes(64), toLittleEndian(identity.secret), from.raw, to.raw, message);
   const challenges = [];
   const responses = [];
   challenges[other] = scalar("ZCard1_Simulate", randomBytes(64));

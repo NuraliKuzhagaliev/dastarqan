@@ -2,7 +2,7 @@
 
 *Dastarqan* (дастарқан) is the Kazakh table everybody shares.
 
-**Pitch.** Split a dinner by Zcash Name. Your friends see who is really asking, pay with one click, and the table fills up. No server ever learns that there was a dinner.
+**Pitch.** Split a dinner by Zcash Name. Your friends see who is really asking, pay with one click, and the table fills up. The bill is on no server.
 
 ## Problem
 A shielded payment hides its sender from the recipient too. A memo that says "it's Aliya, pay here" proves nothing, so requests for money by memo are a phishing tool (ZIP 231 names this risk). Without trusted requests there is no split bill, no invoice, no chat between names.

@@ -24,7 +24,7 @@ const RequestCard: React.FC<RequestCardProps> = ({ request, contact, currency, c
   const { trust, sender } = request;
   const proven = trust === "verified";
   const doubtful = !proven && trust !== "unchecked";
-  const stranger = proven && !sender?.name && !contact;
+  const stranger = proven && !contact && !request.settled;
   return (
     <Card as="article" className={doubtful ? styles.doubtful : undefined} aria-label={request.text}>
       <div className={styles.request}>
@@ -37,7 +37,7 @@ const RequestCard: React.FC<RequestCardProps> = ({ request, contact, currency, c
           </p>
           {doubtful && <p className={styles.warning}>{t("dastarqan.do-not-pay")}</p>}
           {trust === "unchecked" && <p className={styles.hint}>{t("dastarqan.unchecked-hint")}</p>}
-          {stranger && <p className={styles.hint}>{t("dastarqan.stranger-hint")}</p>}
+          {stranger && <p className={styles.hint}>{t(`dastarqan.${sender?.name ? "new-name" : "stranger"}-hint`)}</p>}
         </div>
         <div className={styles.requestPay}>
           <span className={`${styles.requestAmount} ${doubtful ? styles.struck : ""}`}>

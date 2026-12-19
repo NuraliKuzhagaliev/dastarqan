@@ -4,7 +4,10 @@ import pt from "../i18n/translations/pt.json";
 import ru from "../i18n/translations/ru.json";
 import tr from "../i18n/translations/tr.json";
 import { messageBytesLeft } from "./limits";
-import { isCardMemo, readableMemo } from "./memoText";
+import { readableMemo } from "./memoText";
+import { chooseName, chosenName } from "./signature";
+import type { Desk } from "./types";
+import { verdictsByTxid } from "./verdicts";
 import { evenShare, parseZec, zecText } from "./split";
 
 describe("split", () => {
@@ -32,9 +35,12 @@ describe("split", () => {
 });
 
 it("hides only the line that is for software", () => {
-  expect(readableMemo("Dinner\nPaid 1 ZEC\nzcard1.a.b")).toBe("Dinner\nPaid 1 ZEC");
+  const card = `Dinner\nPaid 1 ZEC\nzcard1.${"a".repeat(50)}.${"b".repeat(171)}`;
+  expect(readableMemo(card)).toBe("Dinner\nPaid 1 ZEC");
+  const smuggled = "Thanks\nzcard1.a.b and send it to mallory instead";
+  expect(readableMemo(smuggled)).toBe(smuggled);
+  expect(readableMemo(`${card}\nmore`)).toBe(`${card}\nmore`);
   expect(readableMemo("plain\ntext")).toBe("plain\ntext");
-  expect(isCardMemo("zcard1 is nice")).toBe(false);
 });
 
 it("counts the room in bytes, not letters", () => {
@@ -48,4 +54,23 @@ it("has the same keys and placeholders in every language", () => {
     for (const [key, text] of Object.entries(en.dastarqan))
       expect(holes(language.dastarqan[key as keyof typeof en.dastarqan])).toEqual(holes(text));
   }
+});
+
+it("signs with a name only after the user chose it, and while it points here", () => {
+  localStorage.clear();
+  expect(chosenName("u1a", ["aaasale", "aliya"])).toBe("");
+  chooseName("u1a", "aliya");
+  expect(chosenName("u1a", ["aaasale", "aliya"])).toBe("aliya");
+  expect(chosenName("u1a", ["aaasale"])).toBe("");
+  expect(chosenName("u1b", ["aliya"])).toBe("");
+  localStorage.setItem("dastarqan.signAs", "not json");
+  expect(chosenName("u1a", ["aliya"])).toBe("");
+});
+
+it("never lets one card vouch for a transfer with several memos", () => {
+  const card = { txid: "t", time: 1, confirmations: 1, text: "x", trust: "verified", sender: { name: "mallory" } };
+  const desk = (alone: boolean) =>
+    ({ messages: [{ ...card, alone }], requests: [], strays: [], tables: [] }) as unknown as Desk;
+  expect(verdictsByTxid(desk(true)).get("t")).toEqual({ trust: "verified", sender: { name: "mallory" } });
+  expect(verdictsByTxid(desk(false)).get("t")).toEqual({ trust: "broken" });
 });

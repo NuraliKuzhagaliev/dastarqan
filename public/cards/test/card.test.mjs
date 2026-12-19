@@ -71,7 +71,20 @@ test("the readable line cannot name another amount than the card", () => {
 });
 
 test("text that hides or reorders itself is refused", () => {
-  for (const text of ["", "   ", "a\nb", "pay \u202eeno", "zero\u200bwidth", "bell\u0007"])
+  for (const text of [
+    "",
+    "   ",
+    "a\nb",
+    "pay \u202eeno",
+    "zero\u200bwidth",
+    "bell\u0007",
+    "\u3164",
+    "\u2800",
+    "soft\u00adhyphen",
+    "tag\u{e0041}",
+    "half \ud83c",
+    "joined\u200dletters",
+  ])
     assert.throws(() => ask({ text }), /broken text/, JSON.stringify(text));
 });
 
@@ -135,4 +148,20 @@ test("amounts are written without rounding", () => {
     "1.23456789",
     "21000000",
   ]);
+});
+
+test("emoji are text like any other", () => {
+  for (const text of [
+    "Плов \u{1f35a}",
+    "\u2764\ufe0f",
+    "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}",
+    "\u{1f44b}\u{1f3fd}",
+  ])
+    assert.equal(readCard(ask({ text })).text, text);
+});
+
+test("a request remembers whom it was for by name", () => {
+  assert.equal(readCard(ask({ guest: "bolat" })).guest, "bolat");
+  assert.equal(readCard(ask()).guest, undefined);
+  assert.throws(() => ask({ guest: "Bolat!" }), /broken guest/);
 });

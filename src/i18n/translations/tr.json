@@ -1467,7 +1467,7 @@
     "seat-short": "Kısmen ödedi",
     "seat-paid": "Ödendi",
     "seat-over": "Fazla ödendi",
-    "stray": "{amount}, hiçbir sofranızla eşleşmeyen “{title}” makbuzuyla geldi. Para cüzdanınızda.",
+    "stray": "{amount}, sofralarınızdaki hiçbir yerle eşleşmeyen makbuzlarla geldi. Para cüzdanınızda.",
     "names-offline": "Zcash Names'e ulaşılamıyor; gönderenler henüz denetlenmedi.",
     "unreadable": "Kartlar henüz okunamıyor. Korumalı adresi olan açık bir cüzdan gerekir.",
     "occasion": "Ne için",
@@ -1489,7 +1489,7 @@
     "ask-one": "1 konuktan iste",
     "ask-many": "{n} konuktan iste",
     "asked-total": "Toplam {amount} istiyorsunuz.",
-    "how-it-goes": "Her konuk özel bir not alır. Hepsi için tek ağ ücreti ödersiniz ve hesabı hiçbir sunucu görmez.",
+    "how-it-goes": "Her konuk özel bir not alır. Hepsi için tek ağ ücreti ödersiniz ve hesap hiçbir sunucuda durmaz.",
     "writing-as": "İmzalayan",
     "my-address": "Adresim, isimsiz",
     "no-own-name": "Bu cüzdanın Zcash adı yok; adresiyle imzalar. Sizi kişilerine ekleyen arkadaşlarınız tanır.",
@@ -1504,6 +1504,10 @@
     "refused-same-seat-twice": "Bu konuk zaten sofrada.",
     "refused-not-your-name": "Bu ad artık bu cüzdana ait değil.",
     "refused-names-unavailable": "Zcash Names'e şu an ulaşılamıyor.",
-    "refused-other": "Yazılamadı. Formu denetleyip yeniden deneyin."
+    "refused-other": "Yazılamadı. Formu denetleyip yeniden deneyin.",
+    "writing-as-help": "Bu adlar adresinizi gösteriyor. Herkes kaydetmiş olabilir; size ait olanı seçin.",
+    "new-name-hint": "Bu ad kişilerinizde yok. Her harfini denetleyin.",
+    "seat-arriving": "Yolda",
+    "refused-name-moved": "Bir konuğun adı başka adrese taşındı. Yeniden yazın."
   }
 }

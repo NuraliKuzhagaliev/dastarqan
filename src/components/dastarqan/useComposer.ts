@@ -15,6 +15,7 @@ const EXPLAINED = new Set([
   "same-seat-twice",
   "not-your-name",
   "names-unavailable",
+  "name-moved",
 ]);
 
 /** Asks the main process, which holds the viewing key, to write cards. */

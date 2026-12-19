@@ -1,7 +1,7 @@
 # Dastarqan: private cards with caller ID for Zcash
 
 Split a dinner by Zcash Name, inside [Zingo PC](https://github.com/zingolabs/zingo-pc). Your friends see that it is really
-you who asks, pay in one click, and your table fills up. No server ever learns that there was a dinner.
+you who asks, pay in one click, and your table fills up. The bill is on no server: it lives in the memos of your own wallet.
 
 _Dastarqan_ (дастарқан) is the Kazakh table that everybody shares.
 
@@ -44,7 +44,8 @@ one can trust there is no split bill, no invoice and no conversation between nam
 | Zingo PC and zingolib          | Reads transfers, quotes the fee, confirms and sends. Cards go through the wallet's own confirmation.             |
 | Wallet recovery from the chain | Tables are rebuilt from the wallet's own memos on every read. Restoring from the seed brings them back.          |
 
-Privacy: the registry's **whole list** of names is downloaded, so it never learns whose name matters to you. The viewing key
+Privacy: the registry's **whole list** of names is downloaded, so it never learns whose name matters to you (it does
+see an IP address, and when the list was asked for). The viewing key
 stays in the Electron main process. A receipt carries no name or address of the payer, only a seat number.
 
 ### Where the code is
@@ -104,7 +105,7 @@ npx tsc --noEmit
 
 The library is checked against the official Zcash test vectors (10 Orchard key sets, 20 unified viewing keys, 60 unified
 addresses), and against attacks: a forged author, a card shown to a third person, every single changed character, another
-network, a name that moved, hidden and reordering characters, short, double and foreign payments, a planted table, a silent
+network, a name that moved, hidden and reordering characters, short, double and foreign payments, a planted table, a flood of hostile memos, a silent
 registry.
 
 ## 7. Project limitations

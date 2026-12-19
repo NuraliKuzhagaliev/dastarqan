@@ -50,7 +50,7 @@ test("a whole dinner: ask two friends, both pay, the table is full", async () =>
   const asked = await desks[0].newTable(CHAIN, {
     title: "Dinner",
     as: "aliya",
-    seats: [1, 2].map((i) => ({ address: wallets[i].address, amount: 5000 })),
+    seats: [1, 2].map((i) => ({ address: wallets[i].address, name: i === 1 ? "bolat" : undefined, amount: 5000 })),
   });
   assert.equal(asked.ok, true);
   send(0, asked.rows);
@@ -136,5 +136,23 @@ test("bad input is refused with a reason, never thrown", async () => {
     [desks[0].newTable(CHAIN, { title: "x", seats: [{ ...seat, address: wallets[0].address }] }), "own-seat"],
     [desks[0].payRequest(CHAIN, { key: "nope" }), "no-request"],
   ];
+  attempts.push(
+    [desks[0].newTable(CHAIN, { title: "x", seats: [{ ...seat, name: "ghost" }] }), "name-moved"],
+    [desks[0].newTable(CHAIN, { title: "", seats: [seat] }), "other"],
+  );
   for (const [attempt, reason] of attempts) assert.deepEqual(await attempt, { ok: false, reason });
+});
+
+test("an error never quotes the viewing key", async () => {
+  const broken = `${keys[0].slice(0, -3)}qqq`;
+  const desk = createCardDesk({ getUfvk: async () => broken });
+  assert.deepEqual(await desk.read(CHAIN), { ok: false, reason: "other" });
+});
+
+test("a name that somebody else pointed at a guest is not shown as theirs", async () => {
+  const { wallets, desks, send } = world({ debtor: 1 });
+  const asked = await desks[0].newTable(CHAIN, { title: "x", seats: [{ address: wallets[1].address, amount: 5 }] });
+  send(0, asked.rows);
+  const { tables } = await desks[0].read(CHAIN);
+  assert.equal(tables[0].seats[0].name, undefined);
 });

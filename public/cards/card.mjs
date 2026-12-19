@@ -18,11 +18,15 @@ const TYPES = ["message", "request", "paid"];
 const NETWORKS = ["main", "test"];
 /** Who wrote it: a Zcash Name, an address (43 bytes), or "the person in this seat", whom the reader already knows. */
 const FROM = { address: 0, name: 1, seat: 2 };
-const FIXED_BYTES = 36;
+const FIXED_BYTES = 37;
 const CARD = /^([\s\S]*)\nzcard1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/;
 export const NAME = /^[a-z0-9]{1,62}$/;
-/** Control characters, and the invisible ones that reorder or hide text. A message may have line breaks. */
-const UNSAFE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/;
+/** Text that hides or reorders itself, or cannot be encoded. A message may have line breaks. */
+const UNSAFE =
+  /[\p{Default_Ignorable_Code_Point}\p{Cs}\p{Co}\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\u2800\ufff9-\ufffb]/u;
+/** Joiners and variation selectors are invisible too, but they hold emoji together. */
+const EMOJI_JOINERS = /(?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f])[\u200d\ufe0f]/gu;
+const isUnsafe = (text) => UNSAFE.test(text.replace(EMOJI_JOINERS, ""));
 
 export class CardError extends Error {}
 const refuse = (reason) => {
@@ -58,7 +62,7 @@ function check(card) {
   if (!Number.isSafeInteger(card.amount) || card.amount < 0 || card.amount > MAX_ZATS) refuse("broken amount");
   if (card.type === "message" ? card.amount !== 0 : card.amount === 0) refuse("broken amount");
   if (!Number.isInteger(card.issuedAt) || card.issuedAt < 0 || card.issuedAt > 0xffffffff) refuse("broken time");
-  if (typeof card.text !== "string" || !card.text.trim() || UNSAFE.test(card.text)) refuse("broken text");
+  if (typeof card.text !== "string" || !card.text.trim() || isUnsafe(card.text)) refuse("broken text");
   if (card.type !== "message" && card.text.includes("\n")) refuse("broken text");
   if (card.to?.length !== 11) refuse("broken recipient");
   const { name, address, seat } = card.from ?? {};
@@ -67,6 +71,7 @@ function check(card) {
   if (name !== undefined && !NAME.test(name)) refuse("broken author");
   if (address !== undefined && address.length !== 43) refuse("broken author");
   if ((seat !== undefined) !== (card.type === "paid")) refuse("broken author");
+  if (card.guest !== undefined && (card.type !== "request" || !NAME.test(card.guest))) refuse("broken guest");
   return card;
 }
 
@@ -81,18 +86,19 @@ function encodeFields(card) {
   view.setBigUint64(12, BigInt(card.amount));
   view.setUint32(20, card.issuedAt);
   fixed.set(card.to, 24);
-  if (card.from.name !== undefined) {
-    fixed[35] = FROM.name;
-    return concatBytes(fixed, utf8ToBytes(card.from.name));
-  }
-  fixed[35] = card.from.address ? FROM.address : FROM.seat;
-  return card.from.address ? concatBytes(fixed, card.from.address) : fixed;
+  fixed[35] = card.from.name !== undefined ? FROM.name : card.from.address ? FROM.address : FROM.seat;
+  const guest = utf8ToBytes(card.guest ?? "");
+  fixed[36] = guest.length;
+  return concatBytes(fixed, guest, card.from.address ?? utf8ToBytes(card.from.name ?? ""));
 }
 
 function decodeFields(bytes) {
   if (bytes.length < FIXED_BYTES) refuse("broken card");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const rest = bytes.slice(FIXED_BYTES);
+  const guestEnd = FIXED_BYTES + bytes[36];
+  if (bytes.length < guestEnd) refuse("broken card");
+  const guest = String.fromCharCode(...bytes.slice(FIXED_BYTES, guestEnd));
+  const rest = bytes.slice(guestEnd);
   const amount = view.getBigUint64(12);
   const from = {
     [FROM.address]: () => ({ address: rest }),
@@ -110,6 +116,7 @@ function decodeFields(bytes) {
     issuedAt: view.getUint32(20),
     to: bytes.slice(24, 35),
     from: from(),
+    ...(guest && { guest }),
   };
 }
 
@@ -153,6 +160,7 @@ export function readCard(memo) {
   } catch {
     refuse("broken card");
   }
+  if (proof.length !== PROOF_BYTES) refuse("broken card");
   const card = decodeFields(fields);
   const [title, ...lines] = match[1].split("\n");
   card.text = card.type === "message" ? match[1] : title;

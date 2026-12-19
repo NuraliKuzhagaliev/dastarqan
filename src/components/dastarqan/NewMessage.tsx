@@ -7,14 +7,15 @@ import Button from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import { TextArea } from "../ui/TextField";
 import GuestRow, { Guest, GuestContact, newGuest } from "./GuestRow";
-import WritingAs from "./WritingAs";
+import WritingAs, { firstSignature } from "./WritingAs";
+import type { Desk } from "../../cards/types";
 import styles from "./Dastarqan.module.css";
 
 export type MessageDraft = { address: string; as: string; text: string };
 
 type NewMessageProps = {
   chain: ServerChainNameEnum;
-  names: string[];
+  me: Desk["me"];
   contacts: GuestContact[];
   busy: boolean;
   problem: string;
@@ -23,10 +24,10 @@ type NewMessageProps = {
 };
 
 /** A private memo that proves who wrote it, to the one who reads it and to nobody else. */
-const NewMessage: React.FC<NewMessageProps> = ({ chain, names, contacts, busy, problem, onSubmit, onClose }) => {
+const NewMessage: React.FC<NewMessageProps> = ({ chain, me, contacts, busy, problem, onSubmit, onClose }) => {
   const { t } = useI18n();
   const [to, setTo] = useState<Guest>(newGuest(1));
-  const [as, setAs] = useState<string>(names[0] ?? "");
+  const [as, setAs] = useState<string>(() => firstSignature(me));
   const [text, setText] = useState<string>("");
   const left = messageBytesLeft(text, as);
 
@@ -58,7 +59,7 @@ const NewMessage: React.FC<NewMessageProps> = ({ chain, names, contacts, busy, p
           ))}
         </datalist>
         <GuestRow guest={to} chain={chain} contacts={contacts} onChange={setTo} />
-        <WritingAs names={names} value={as} onChange={setAs} />
+        <WritingAs me={me} value={as} onChange={setAs} />
         <TextArea
           label={t("dastarqan.message")}
           rows={4}

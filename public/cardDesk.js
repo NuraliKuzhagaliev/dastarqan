@@ -1,6 +1,20 @@
 // Cards in the main process: reads the wallet's memos, judges who wrote them, and writes new ones. The viewing key
 // that this takes is read here and never handed to the renderer, which gets plain data and ready memos.
 const CHAINS = new Set(["main", "test"]);
+/** The only words of an error that leave this file: a library's own message could quote the viewing key. */
+const REASONS = new Set([
+  "unsupported-chain",
+  "no-wallet",
+  "names-unavailable",
+  "not-your-name",
+  "name-moved",
+  "bad-seats",
+  "own-seat",
+  "same-seat-twice",
+  "no-request",
+  "not-proven",
+  "already-paid",
+]);
 const NAMES_PAGE = 500;
 const MAX_NAMES = 50_000;
 
@@ -40,6 +54,7 @@ function createCardDesk({
     if (held && Date.now() - held.at < namesTtlMs) return held.names;
     const client = getClient(chain);
     if (!client) throw new Error("names-unavailable");
+    await client.verify?.(); // the registry's own key, against the one built into the SDK
     const names = new Map();
     for (let offset = 0; offset < MAX_NAMES; offset += NAMES_PAGE) {
       const { items } = await client.listNames(NAMES_PAGE, offset);
@@ -77,8 +92,6 @@ function createCardDesk({
       return names.get(name) ?? null;
     };
     const wallet = await readWallet({ transfers, identity, resolveName });
-    const nameOf = new Map([...(names ?? [])].map(([name, address]) => [address, name]));
-    for (const table of wallet.tables) for (const seat of table.seats) seat.name = nameOf.get(seat.address);
     return {
       ...wallet,
       me: { names: names ? ownNames(names, addresses) : [], address: addresses[0] ?? "" },
@@ -104,30 +117,26 @@ function createCardDesk({
   const nowSeconds = () => Math.floor(Date.now() / 1000);
 
   async function newTable(chain, { title, as, seats }) {
-    const library = await load();
-    const { MAX_SEATS, receiverFromAddress, writeCard } = library;
+    const { MAX_SEATS, MEMO_BYTES, cardBytes, receiverFromAddress, tableNumber, writeCard } = await load();
     const identity = await openIdentity(chain);
     if (!Array.isArray(seats) || seats.length < 1 || seats.length > MAX_SEATS) throw new Error("bad-seats");
     const { receiver, from } = await author(chain, as, identity);
-    const table = newId(library);
+    const details = { network: chain, text: title, issuedAt: nowSeconds(), seats: seats.length };
+    const table = tableNumber(identity, details);
+    const names = seats.some(({ name }) => name) ? await allNames(chain) : new Map();
     const taken = new Set();
-    const rows = seats.map(({ address, amount }, seat) => {
+    const rows = seats.map(({ address, amount, name }, seat) => {
+      if (name && names.get(name) !== address) throw new Error("name-moved");
       const to = receiverFromAddress(address, chain);
       if (identity.owns(to)) throw new Error("own-seat");
       if (taken.has(address)) throw new Error("same-seat-twice");
       taken.add(address);
-      const card = {
-        type: "request",
-        network: chain,
-        table,
-        seat,
-        seats: seats.length,
-        amount,
-        issuedAt: nowSeconds(),
-        text: title,
-        from,
-      };
-      return { address, amount: 0, memo: writeCard(card, { from: receiver, to, identity }) };
+      const card = { ...details, type: "request", table, seat, amount, from };
+      // The guest's name is for our own table: without room for it, the table shows the address.
+      const named = { ...card, guest: name || undefined };
+      const fits = cardBytes({ ...named, to: to.diversifier }) <= MEMO_BYTES;
+      const memo = writeCard(fits ? named : card, { from: receiver, to, identity });
+      return { address, name, amount: 0, memo };
     });
     return { table, rows };
   }
@@ -195,7 +204,7 @@ function createCardDesk({
       if (!CHAINS.has(chain)) throw new Error("unsupported-chain");
       return { ok: true, ...(await run(chain, request ?? {})) };
     } catch (error) {
-      return { ok: false, reason: error.message };
+      return { ok: false, reason: REASONS.has(error.message) ? error.message : "other" };
     }
   };
 

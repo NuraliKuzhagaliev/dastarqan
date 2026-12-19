@@ -142,7 +142,10 @@ export function createWorld() {
 
     /** Aliya asks Bolat and Dana for a third of the bill each. */
     async dinner() {
-      const seats = ["bolat", "dana"].map((name) => ({ address: wallets[name].address, amount: 1_250_000 }));
+      const seats = [
+        { address: wallets.bolat.address, name: "bolat", amount: 1_250_000 },
+        { address: wallets.dana.address, amount: 1_250_000 },
+      ];
       submit("aliya", asOutputs(await desks.aliya.newTable(CHAIN, { title: "Dinner at Navat", as: "aliya", seats })));
     },
 

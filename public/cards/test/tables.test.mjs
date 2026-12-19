@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { writeCard } from "../card.mjs";
-import { readWallet } from "../tables.mjs";
+import { readWallet, tableNumber } from "../tables.mjs";
 import { person } from "./people.mjs";
 
 const [aliya, bolat, dana, mallory] = [0, 1, 2, 3].map((i) => person(i));
 const registry = { aliya: aliya.address, mallory: mallory.address };
 const resolveName = async (name) => registry[name] ?? null;
-const TABLE = "00112233445566aa";
-let clock = 1_766_200_000;
+const OPENED = 1_766_200_000;
+let clock = OPENED;
+const numberFor = (who) => tableNumber(who.identity, { network: "test", text: "Dinner", issuedAt: OPENED, seats: 2 });
+const TABLE = numberFor(aliya);
 let count = 0;
 const transfer = (direction, changes) => ({
   direction,
@@ -29,7 +31,7 @@ const request = (writer, to, changes = {}) =>
       seat: 0,
       seats: 2,
       amount: 1000,
-      issuedAt: clock,
+      issuedAt: OPENED,
       text: "Dinner",
       from: { name: "aliya" },
       ...changes,
@@ -45,7 +47,7 @@ const receipt = (payer, to, changes = {}) =>
       seat: 0,
       seats: 2,
       amount: 1000,
-      issuedAt: clock,
+      issuedAt: OPENED,
       text: "Dinner",
       from: { seat: true },
       ...changes,
@@ -144,7 +146,7 @@ test("cards of another network are refused", async () => {
       seat: 0,
       seats: 1,
       amount: 5,
-      issuedAt: clock,
+      issuedAt: OPENED,
       text: "x",
       from: { name: "aliya" },
     },
@@ -176,7 +178,7 @@ test("a fake copy does not hide the genuine request", async () => {
 test("a stranger's ready-made memo cannot plant a table", async () => {
   const planted = transfer("sent", {
     address: mallory.address,
-    memos: [request(mallory, aliya, { table: "ff".repeat(8) })],
+    memos: [request(mallory, aliya, { table: numberFor(mallory) })],
   });
   assert.equal((await read(aliya, [planted])).tables.length, 0);
 });
@@ -191,4 +193,88 @@ test("broken cards are reported, ordinary memos are left alone", async () => {
     messages.map((m) => m.trust),
     ["broken"],
   );
+});
+
+test("a payment link cannot plant a table or a seat, whoever it speaks for", async () => {
+  // Written with Mallory's own key, or simulated by her as the recipient of a card "from" the victim.
+  const made = [
+    request(mallory, aliya, { from: { name: "ghost" }, table: numberFor(mallory) }),
+    writeCard(
+      {
+        type: "request",
+        network: "test",
+        table: "ab".repeat(8),
+        seat: 0,
+        seats: 2,
+        amount: 9,
+        issuedAt: OPENED,
+        text: "Dinner",
+        from: { name: "aliya" },
+      },
+      { from: aliya.receiver, to: mallory.receiver, identity: mallory.identity },
+    ),
+  ];
+  for (const memo of made) {
+    const { tables } = await read(aliya, [transfer("sent", { address: mallory.address, memos: [memo] })]);
+    assert.equal(tables.length, 0);
+  }
+  // A guest knows the number of a real table, but its number fits only its own title, time and size.
+  const extra = writeCard(
+    {
+      type: "request",
+      network: "test",
+      table: TABLE,
+      seat: 2,
+      seats: 3,
+      amount: 9,
+      issuedAt: OPENED,
+      text: "Dinner",
+      from: { name: "aliya" },
+    },
+    { from: aliya.receiver, to: mallory.receiver, identity: mallory.identity },
+  );
+  const { tables } = await read(aliya, [...asked, transfer("sent", { address: mallory.address, memos: [extra] })]);
+  assert.equal(tables[0].seats.length, 2);
+});
+
+test("money that is not in a block yet is on its way, not paid", async () => {
+  const waiting = { ...pays(bolat, 1000), confirmations: 0, status: "mempool" };
+  assert.deepEqual(await states(waiting), ["arriving", "waiting"]);
+  assert.equal((await read(aliya, [...asked, waiting])).tables[0].received, 0);
+});
+
+test("a receipt without money leaves no trace", async () => {
+  assert.equal((await read(aliya, [...asked, pays(mallory, 0)])).strays.length, 0);
+});
+
+test("only a receipt of our own settles a request", async () => {
+  const got = transfer("received", { memos: [request(aliya, bolat)] });
+  const planted = transfer("sent", { address: aliya.address, amount: 1000, memos: [receipt(mallory, aliya)] });
+  const { requests } = await read(bolat, [got, planted]);
+  assert.equal(requests[0].settled, false);
+});
+
+test("a card says whether it came alone", async () => {
+  const memos = [request(aliya, bolat), "It is Aliya, pay to another address"];
+  const { requests } = await read(bolat, [transfer("received", { memos })]);
+  assert.equal(requests[0].alone, false);
+});
+
+test("a thousand hostile memos neither block the program nor cost anything twice", async () => {
+  const memos = Array.from({ length: 60 }, (_, i) => request(mallory, bolat, { amount: i + 1 }));
+  const flood = memos.map((memo) => transfer("received", { memos: [memo] }));
+  let longest = 0;
+  let last = performance.now();
+  const pulse = setInterval(() => {
+    longest = Math.max(longest, performance.now() - last);
+    last = performance.now();
+  }, 1);
+  const first = performance.now();
+  await read(bolat, flood);
+  const cost = performance.now() - first;
+  clearInterval(pulse);
+  const again = performance.now();
+  await read(bolat, flood);
+  assert.ok(longest < cost / 5, `blocked for ${longest} of ${cost} ms`);
+  assert.ok(performance.now() - again < cost / 5);
 });

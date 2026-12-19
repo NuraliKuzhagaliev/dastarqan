@@ -5,7 +5,7 @@ export const MAX_TITLE = 40;
 
 const MEMO_BYTES = 512;
 const MARKER_AND_PROOF = 180;
-const FIELDS = 36;
+const FIELDS = 37;
 const ADDRESS = 43;
 
 /** How many bytes of text a signed message can still take. */

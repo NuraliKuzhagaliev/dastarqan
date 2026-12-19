@@ -12,7 +12,13 @@ import RoundTable from "./RoundTable";
 import { guestLabel } from "./labels";
 import styles from "./Dastarqan.module.css";
 
-const TONE: Record<SeatState, Tone> = { waiting: "muted", short: "warning", paid: "accent", over: "accent" };
+const TONE: Record<SeatState, Tone> = {
+  waiting: "muted",
+  short: "warning",
+  arriving: "muted",
+  paid: "accent",
+  over: "accent",
+};
 
 type TableCardProps = { table: DinnerTable; contactOf: Map<string, string>; currency: string };
 
@@ -23,8 +29,10 @@ const TableCard: React.FC<TableCardProps> = ({ table, contactOf, currency }) => 
   const paid = table.seats.filter((s) => s.state === "paid" || s.state === "over").length;
   const collected = (received: number, asked: number): string =>
     t("dastarqan.collected", { received: hide(zecText(received)), asked: hide(`${zecText(asked)} ${currency}`) });
-  const seatLine = ({ state, received, amount }: Seat): string =>
-    state === "short" || state === "over" ? collected(received, amount) : hide(`${zecText(amount)} ${currency}`);
+  const seatLine = ({ state, received, arriving, amount }: Seat): string =>
+    state === "short" || state === "over"
+      ? collected(received + arriving, amount)
+      : hide(`${zecText(amount)} ${currency}`);
 
   return (
     <Card as="article" className={styles.table} aria-label={table.title}>

@@ -11,15 +11,16 @@ import { Modal } from "../ui/Modal";
 import Segmented from "../ui/Segmented";
 import TextField from "../ui/TextField";
 import GuestRow, { Guest, GuestContact, newGuest } from "./GuestRow";
-import WritingAs from "./WritingAs";
+import WritingAs, { firstSignature } from "./WritingAs";
+import type { Desk } from "../../cards/types";
 import styles from "./Dastarqan.module.css";
 
-export type TableDraft = { title: string; as: string; seats: { address: string; amount: number }[] };
+export type TableDraft = { title: string; as: string; seats: { address: string; name?: string; amount: number }[] };
 
 type NewTableProps = {
   chain: ServerChainNameEnum;
   currency: string;
-  names: string[];
+  me: Desk["me"];
   contacts: GuestContact[];
   busy: boolean;
   problem: string;
@@ -30,10 +31,10 @@ type NewTableProps = {
 type SplitMode = "even" | "custom";
 
 /** Who was there and what it cost: the form that becomes one request for every guest. */
-const NewTable: React.FC<NewTableProps> = ({ chain, currency, names, contacts, busy, problem, onSubmit, onClose }) => {
+const NewTable: React.FC<NewTableProps> = ({ chain, currency, me, contacts, busy, problem, onSubmit, onClose }) => {
   const { t } = useI18n();
   const [title, setTitle] = useState<string>("");
-  const [as, setAs] = useState<string>(names[0] ?? "");
+  const [as, setAs] = useState<string>(() => firstSignature(me));
   const [mode, setMode] = useState<SplitMode>("even");
   const [billText, setBillText] = useState<string>("");
   const [withMe, setWithMe] = useState<boolean>(true);
@@ -52,7 +53,11 @@ const NewTable: React.FC<NewTableProps> = ({ chain, currency, names, contacts, b
 
   const change = (next: Guest) => setGuests((all) => all.map((g) => (g.id === next.id ? next : g)));
   const submit = () =>
-    onSubmit({ title: title.trim(), as, seats: seated.map((g) => ({ address: g.address, amount: amountOf(g) })) });
+    onSubmit({
+      title: title.trim(),
+      as,
+      seats: seated.map((g) => ({ address: g.address, name: g.name, amount: amountOf(g) })),
+    });
 
   const shareOf = (g: Guest): React.ReactNode =>
     mode === "custom" ? (
@@ -95,7 +100,7 @@ const NewTable: React.FC<NewTableProps> = ({ chain, currency, names, contacts, b
           maxLength={MAX_TITLE}
           onChange={(e) => setTitle(e.target.value)}
         />
-        <WritingAs names={names} value={as} onChange={setAs} />
+        <WritingAs me={me} value={as} onChange={setAs} />
         <div className={styles.bill}>
           <Segmented<SplitMode>
             label={t("dastarqan.split")}
