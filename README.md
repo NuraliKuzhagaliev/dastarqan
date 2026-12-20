@@ -79,18 +79,24 @@ No API keys and no environment variables are needed.
 
 ## 5. Running
 
-**Playground**, http://localhost:4173. A live table and three wallets in the browser, in English and Russian. The network,
+**Playground**, http://localhost:4173. A guided tour of every feature in the browser, in English and Russian. The network,
 the coins and the name registry are simulated; the screens, the cards and the proofs are the same files that run in the
-wallet.
+wallet, with the screens in this page's colours.
 
 ```bash
 node demo/playground.mjs
 ```
 
-1. _Set the table_, then pay for Bolat and Dana right there, or in their wallets further down, and watch the table fill.
-2. _Mallory pretends to be Aliya_: a request in her name, marked as not proven, with nothing to pay.
-3. _Bolat forges a letter_: why a card can never be used against its author.
-4. _One memo, three pairs of eyes_: the same card as the chain, Bolat and Dana see it.
+The list on the left is everything Dastarqan does, and the golden button always holds the next step:
+
+1. _Split a bill_ and _Pay a friend_: ask Bolat and Dana, pay for both, and watch the table fill.
+2. _See who is asking_: Mallory's request in Aliya's name, marked as not proven, with nothing to pay.
+3. _Sign a message_: a note that Bolat knows to be Aliya's.
+4. _See who can read it_: the same card as the chain, Bolat and Dana see it.
+5. _Keep it between two_: why a card can never be used against its author.
+6. _Survive an outage_: what a wallet does while names cannot be checked.
+
+The wallets on the right are live too: split a bill of your own in Aliya's, or pay in Bolat's.
 
 **The wallet**, with throwaway profiles in `demo/data`, never in an installed Zingo PC. Each name opens a window of its own:
 

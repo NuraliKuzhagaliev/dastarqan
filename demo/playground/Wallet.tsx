@@ -1,6 +1,6 @@
 import { who, world } from "./bridge";
 import React, { useEffect, useMemo, useSyncExternalStore } from "react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import {
   AddressBookEntryClass,
   InfoClass,
@@ -16,7 +16,10 @@ import Segmented from "../../src/components/ui/Segmented";
 import { SnackbarHost } from "../../src/components/ui/Snackbar";
 import { ContextApp, defaultAppState } from "../../src/context/ContextAppState";
 import { type Language, StaticI18n, useI18n } from "../../src/i18n/i18n";
+import { chooseName } from "../../src/cards/signature";
+import routes from "../../src/constants/routes.json";
 import { UNKNOWN_MIXNET_VIEW } from "../../src/rpc/components/mixnetPresenter";
+import { WORDS } from "./site/words";
 import "./wallet.css";
 import styles from "./playground.module.css";
 
@@ -25,7 +28,10 @@ const CHAIN = ServerChainNameEnum.testChainName;
 const wallet = { id: 1, chain_name: CHAIN, alias: who, uri: "" } as WalletType;
 const mixnetView = { ...UNKNOWN_MIXNET_VIEW, statusKey: "mixnet.status.off", sendBlocked: false };
 /** Dana has no Zcash Name, so her friends keep her as a contact. */
-const addressBook = who === "dana" ? [] : [new AddressBookEntryClass("Dana", world.wallets.dana.address, CHAIN)];
+const contactsIn = (language: Language): AddressBookEntryClass[] =>
+  who === "dana" ? [] : [new AddressBookEntryClass(WORDS[language].people.dana, world.wallets.dana.address, CHAIN)];
+// Aliya and Bolat have signed with their names before, so the forms start with them.
+if (who !== "dana") chooseName(world.wallets[who].address, who);
 
 const toTransfer = (t: Record<string, any>): ValueTransferClass =>
   ({
@@ -41,7 +47,7 @@ const toTransfer = (t: Record<string, any>): ValueTransferClass =>
   }) as ValueTransferClass;
 
 const sendTransaction = async (rows: SendManyJsonType[]): Promise<string> =>
-  world.submit(
+  world.send(
     who,
     rows.map(({ address, amount, memo }) => ({ address, amount, memo: memo ?? "" })),
   );
@@ -51,6 +57,11 @@ type Tab = "dastarqan" | "messages";
 const Screens: React.FC = () => {
   const { t } = useI18n();
   const tab: Tab = useSyncExternalStore(world.subscribe, () => world.screenOf(who));
+  // "View in History" after a payment: here the memos are the history.
+  const { pathname, key } = useLocation();
+  useEffect(() => {
+    if (pathname === routes.HISTORY) world.openScreen(who, "messages");
+  }, [pathname, key]);
   return (
     <>
       <div className={styles.walletTabs}>
@@ -85,7 +96,7 @@ const Wallet: React.FC = () => {
     const balance = world.balanceOf(who) / ZATS;
     return {
       ...defaultAppState,
-      addressBook,
+      addressBook: contactsIn(language),
       currentWallet: wallet,
       info: Object.assign(new InfoClass(), { chainName: CHAIN, currencyName: "TAZ", latestBlock: world.height() }),
       totalBalance: Object.assign(new TotalBalanceClass(), {
@@ -99,7 +110,7 @@ const Wallet: React.FC = () => {
     };
     // `version` changes with everything the world holds.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version]);
+  }, [version, language]);
   return (
     <StaticI18n language={language}>
       <MemoryRouter>

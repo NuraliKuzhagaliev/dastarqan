@@ -5,6 +5,7 @@ import type { CardRequest, Desk, SeatState } from "../../../src/cards/types";
 import type { Desks, Guest as GuestName, Person } from "./useDesk";
 import { Beam, Burst, type Cargo, Ticker, isCalm, wayBetween } from "./motion";
 import { Cloth } from "./Cloth";
+import { isFromAliya } from "./tasks";
 import type { Words } from "./words";
 import styles from "./site.module.css";
 
@@ -19,12 +20,9 @@ const PLACES: Record<Somebody, [number, number]> = {
   dana: [548, 452],
   mallory: [580, 92],
 };
-const NAMES: Record<Somebody, string> = {
-  aliya: "aliya.zcash",
-  bolat: "bolat.zcash",
-  dana: "Dana",
-  mallory: "Mallory",
-};
+/** Those who have a Zcash Name are called by it. */
+const nameOf = (who: Somebody, { people }: Words): string =>
+  who === "aliya" || who === "bolat" ? `${who}.zcash` : people[who];
 
 type Flight = { id: string; from: Somebody; to: Somebody; cargo: Cargo };
 
@@ -75,9 +73,9 @@ const Guest: React.FC<GuestProps> = ({ who, words: w, desk, table, state, onPay 
   };
   return (
     <div className={`${styles.seat} ${paid ? styles.seatPaid : ""}`} style={at(who)}>
-      <span className={styles.face}>{paid ? <CheckIcon aria-hidden="true" /> : NAMES[who][0].toUpperCase()}</span>
+      <span className={styles.face}>{paid ? <CheckIcon aria-hidden="true" /> : nameOf(who, w)[0].toUpperCase()}</span>
       <strong ref={name} tabIndex={-1}>
-        {NAMES[who]}
+        {nameOf(who, w)}
       </strong>
       {faked && (
         <span className={`${styles.chip} ${styles.chipBad}`}>
@@ -86,9 +84,15 @@ const Guest: React.FC<GuestProps> = ({ who, words: w, desk, table, state, onPay 
       )}
       {request && !request.settled && request.trust === "verified" && (
         <>
-          <span className={`${styles.chip} ${styles.chipGood}`}>
-            <ShieldCheckIcon aria-hidden="true" /> {w.isAliya}
-          </span>
+          {isFromAliya(request) ? (
+            <span className={`${styles.chip} ${styles.chipGood}`}>
+              <ShieldCheckIcon aria-hidden="true" /> {w.isAliya}
+            </span>
+          ) : (
+            <span className={styles.chip}>
+              <ShieldQuestionIcon aria-hidden="true" /> {w.nameless}
+            </span>
+          )}
           <button type="button" className={styles.pay} disabled={paying} onClick={pay}>
             {w.pay} {zecText(request.amount - request.paid)}
           </button>
@@ -111,9 +115,11 @@ const LiveTable: React.FC<LiveTableProps> = ({ words: w, desks: { aliya, bolat, 
   const flying = useFlights();
   const board = useRef<HTMLDivElement>(null);
   const table = aliya?.tables[0];
-  const share = table ? table.received / table.asked : 0;
+  // Seat by seat, so that one guest who paid too much does not cover for another.
+  const covered = table?.seats.reduce((sum, { received, amount }) => sum + Math.min(received, amount), 0) ?? 0;
+  const share = table ? covered / table.asked : 0;
   const full = share >= 1;
-  const sum = table ? w.collected(zecText(table.received), zecText(table.asked)) : w.emptyTable;
+  const sum = table ? w.collected(zecText(covered), zecText(table.asked)) : w.emptyTable;
   const stateOf = (who: GuestName) => table?.seats.find(({ address }) => address === world.wallets[who].address)?.state;
 
   const [bursting, setBursting] = useState<boolean>(false);
@@ -176,13 +182,13 @@ const LiveTable: React.FC<LiveTableProps> = ({ words: w, desks: { aliya, bolat, 
         </div>
         <div className={`${styles.seat} ${styles.host}`} style={at("aliya")}>
           <span className={styles.face}>A</span>
-          <strong>{NAMES.aliya}</strong>
+          <strong>{nameOf("aliya", w)}</strong>
         </div>
         <Guest who="bolat" words={w} desk={bolat} table={table?.id} state={stateOf("bolat")} onPay={onPay} />
         <Guest who="dana" words={w} desk={dana} table={table?.id} state={stateOf("dana")} onPay={onPay} />
         <div className={`${styles.seat} ${styles.outsider}`} style={at("mallory")}>
-          <span className={styles.face}>M</span>
-          <strong>{NAMES.mallory}</strong>
+          <span className={styles.face}>{w.people.mallory[0]}</span>
+          <strong>{w.people.mallory}</strong>
         </div>
         {bursting && <Burst key={table?.id} />}
       </div>

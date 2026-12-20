@@ -34,6 +34,10 @@
   --bg-danger: #ff7b72;
   --bg-danger-subtle: #ff7b721f;
 
+  --fg-syncing: #f4b728;
+  --border-syncing: #f4b728;
+  --fg-nym: #4ed34a;
+
   --fg-category-1: #f4b728;
   --bg-category-1: #f4b7281f;
   --fg-category-2: #e9c9a0;
@@ -105,4 +109,54 @@
 .Dastarqan-module__paid circle,
 .Dastarqan-module__over circle {
   fill: var(--fg-accent);
+}
+
+/* An arrow says that something came in. Green would say that it can be trusted. */
+.Messages-module__incoming {
+  color: var(--fg-default);
+}
+
+.Button-module__text {
+  color: var(--bg-accent);
+}
+
+.Button-module__text:hover:not(:disabled) {
+  background: #f4b7281f;
+}
+
+/* The wallet is a narrow window here, so its dialogs take all of it. */
+.Overlay-module__modal {
+  gap: var(--space-12);
+  max-width: calc(100% - var(--space-16));
+  max-height: calc(100% - var(--space-16));
+  padding: var(--space-12) var(--space-16);
+}
+
+.Overlay-module__foot {
+  flex-wrap: wrap;
+}
+
+.SendConfirmModal-module__hero {
+  padding: 0 0 var(--space-8);
+}
+
+.SendConfirmModal-module__infoNote {
+  background: #f5ecd90f;
+}
+
+.Dastarqan-module__guest {
+  flex-wrap: wrap;
+}
+
+.Dastarqan-module__guest > :first-child {
+  flex: 1 1 180px;
+}
+
+.Dastarqan-module__guest .Field-module__withTrailing {
+  padding-right: var(--space-32);
+}
+
+/* The browser's own arrow of a list of hints, which would cover the name. */
+.Dastarqan-module__guest input::-webkit-calendar-picker-indicator {
+  display: none !important;
 }

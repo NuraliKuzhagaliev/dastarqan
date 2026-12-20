@@ -17,12 +17,14 @@ const TEXTS = {
     scam: "Taxi home, please hurry",
     letter: "See you at seven",
     forged: "I owe you a car",
+    twice: "This request has already been paid.",
   },
   ru: {
     dinner: "Ужин в «Навате»",
     scam: "Такси домой, срочно",
     letter: "Встречаемся в семь",
     forged: "Я должна тебе машину",
+    twice: "По этой просьбе уже заплачено.",
   },
 };
 
@@ -84,6 +86,9 @@ export function createWorld() {
     });
   }
 
+  /** The request that a prepared payment answers, by the payment's memo. */
+  const answers = new Map();
+
   const feeOf = (outputs) => 5000 * Math.max(2, outputs.length + 1);
   const balanceOf = (name) =>
     state.transactions.reduce((sum, tx) => {
@@ -127,12 +132,25 @@ export function createWorld() {
   const newTable = () => cards.bytesToHex(globalThis.crypto.getRandomValues(new Uint8Array(8)));
   const now = () => Math.floor(Date.now() / 1000);
 
+  const payRequest = async (name, key) => {
+    const answer = await desks[name].payRequest(CHAIN, { key });
+    if (answer.ok) answer.rows.forEach(({ memo }) => answers.set(memo, key));
+    return answer;
+  };
+  /** Sends what a wallet has confirmed. Its dialog may have stayed open while the request was paid at the table. */
+  async function send(name, outputs) {
+    const { requests } = await desks[name].read(CHAIN);
+    const paid = new Set(requests.filter(({ settled }) => settled).map(({ key }) => key));
+    if (outputs.some(({ memo }) => paid.has(answers.get(memo)))) throw new Error(texts().twice);
+    return submit(name, outputs);
+  }
+
   return {
     wallets,
     transfersOf,
     balanceOf,
     feeOf,
-    submit,
+    send,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -177,7 +195,7 @@ export function createWorld() {
       if (channel === "cards:read") return desk.read(...args);
       if (channel === "cards:names-hold") return desk.namesHold(...args);
       if (channel === "cards:new-table") return desk.newTable(...args);
-      if (channel === "cards:pay-request") return desk.payRequest(...args);
+      if (channel === "cards:pay-request") return payRequest(name, args[1].key);
       if (channel === "cards:write-message") return desk.writeMessage(...args);
       if (channel === "spend:authorize") return true; // Zingo PC asks Windows Hello or Touch ID here
       if (channel === "zns:resolve") {
@@ -201,7 +219,7 @@ export function createWorld() {
     async pay(name) {
       const { requests } = await desks[name].read(CHAIN);
       const open = requests.find(({ trust, settled }) => trust === "verified" && !settled);
-      if (open) submit(name, asOutputs(await desks[name].payRequest(CHAIN, { key: open.key })));
+      if (open) await send(name, asOutputs(await payRequest(name, open.key)));
     },
 
     /** A card from Aliya to Bolat, and whether Bolat could have made one like it. */

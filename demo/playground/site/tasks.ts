@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { type Desks, GUESTS, type Guest, type Person } from "./useDesk";
+import type { CardSender, Trust } from "../../../src/cards/types";
 import type { Words } from "./words";
 
 const world = window.dastarqanWorld;
@@ -44,6 +45,10 @@ export const VIEWS: Record<Task, View> = {
 export const nextPayer = (desks: Desks): Guest | undefined =>
   GUESTS.find((who) => desks[who]?.requests.some(({ trust, settled }) => trust === "verified" && !settled));
 
+/** Proven to be Aliya by name. Without her name in it, a proof says only that the same address writes again. */
+export const isFromAliya = ({ trust, sender }: { trust: Trust; sender?: CardSender }): boolean =>
+  trust === "verified" && sender?.name === "aliya";
+
 type Step = {
   /** What happens here, or what has just happened. */
   text: string;
@@ -59,7 +64,9 @@ export function stepOf(task: Task, desks: Desks, words: Words, outageSeen: boole
   const ask = { label: words.ask, run: world.dinner, view: VIEWS.pay };
   switch (task) {
     case "split":
-      return table ? { text: w.after, done: true } : { text: w.before, done: false, action: ask };
+      return table
+        ? { text: table.as === "aliya" ? w.after : words.askedWithoutName, done: true }
+        : { text: w.before, done: false, action: ask };
     case "pay": {
       if (!table) return { text: words.nothingToPay, done: false, action: { ...ask, view: undefined } };
       const payer = nextPayer(desks);
@@ -71,14 +78,16 @@ export function stepOf(task: Task, desks: Desks, words: Words, outageSeen: boole
           action: { label: words.payFor[payer], run: () => world.pay(payer), view },
         };
       }
-      return table.received >= table.asked ? { text: w.after, done: true } : { text: words.arriving, done: false };
+      if (table.seats.some(({ state }) => state === "arriving")) return { text: words.arriving, done: false };
+      const everybody = table.seats.every(({ state }) => state === "paid" || state === "over");
+      return { text: everybody ? w.after : words.othersOwe, done: true };
     }
     case "caller":
       return desks.bolat?.requests.some(({ trust }) => trust === "unproven")
         ? { text: w.after, done: true }
         : { text: w.before, done: false, action: { label: words.sendFake, run: world.scam } };
     case "message":
-      return desks.bolat?.messages.some(({ trust }) => trust === "verified")
+      return desks.bolat?.messages.some(isFromAliya)
         ? { text: w.after, done: true }
         : { text: w.before, done: false, action: { label: words.sendLetter, run: world.message } };
     case "outage":

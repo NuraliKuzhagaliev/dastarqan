@@ -40,8 +40,15 @@ function useNews(): Set<string> {
   return news;
 }
 
-const Site: React.FC = () => {
-  const language: Language = useSyncExternalStore(world.subscribe, world.language);
+/** How soon after one press of the golden button the next one counts: a double click is one press. */
+const PRESS_MS = 600;
+
+/** Everything that a new start forgets. */
+const Tour: React.FC<{ language: Language; again: boolean; onStartAgain: () => void }> = ({
+  language,
+  again,
+  onStartAgain,
+}) => {
   const w = WORDS[language];
   const desks = useDesks();
   const news = useNews();
@@ -50,13 +57,10 @@ const Site: React.FC = () => {
   const [outageSeen, setOutageSeen] = useState<boolean>(false);
   const [shown, setShown] = useState<Person>("aliya");
   const [busy, setBusy] = useState<boolean>(false);
+  const pressed = useRef<number>(0);
   const [failed, setFailed] = useState<boolean>(false);
   const guide = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLOListElement>(null);
-
-  useEffect(() => {
-    document.documentElement.lang = language;
-  }, [language]);
 
   const show = ({ who, screen }: (typeof VIEWS)[Task]) => {
     setShown(who);
@@ -84,14 +88,6 @@ const Site: React.FC = () => {
     if ((guide.current?.getBoundingClientRect().top ?? 0) < 64 || window.innerWidth < 1200)
       guide.current?.scrollIntoView({ block: "start" });
   };
-  const startAgain = () => {
-    world.reset();
-    setTask("split");
-    setFinished([]);
-    setOutageSeen(false);
-    setFailed(false);
-    setShown("aliya");
-  };
   const payFor = async (who: Guest) => {
     show({ who, screen: "dastarqan" });
     await attempt(() => world.pay(who));
@@ -115,12 +111,136 @@ const Site: React.FC = () => {
   const act = async () => {
     if (!step.action) return;
     const { run, view } = step.action;
-    if (task === "outage") setOutageSeen(true);
+    if (task === "outage" && !world.isRegistryUp()) setOutageSeen(true);
     await attempt(run);
     if (view) show(view);
   };
   const next = TASKS[TASKS.indexOf(task) + 1];
+  const press = () => {
+    if (busy || Date.now() - pressed.current < PRESS_MS) return;
+    pressed.current = Date.now();
+    if (step.action) act();
+    else if (next) choose(next);
+    else onStartAgain();
+  };
+  const label =
+    step.action?.label ?? (next ? `${w.next}: ${w.tasks[next].title.toLocaleLowerCase(language)}` : w.startAgain);
+  const canPress = !!step.action || step.done;
+
+  // The keyboard stays with the task: after a new start, and when the button it was on is gone.
+  useEffect(() => {
+    if (again) guide.current?.focus({ preventScroll: true });
+  }, [again]);
+  useEffect(() => {
+    if (!canPress && document.activeElement === document.body) guide.current?.focus({ preventScroll: true });
+  }, [canPress]);
+
   const isDone = (each: Task) => finished.includes(each);
+
+  return (
+    <div className={styles.desk}>
+      <nav className={styles.rail} aria-label={w.whatItDoes}>
+        <h2>{w.whatItDoes}</h2>
+        <ol ref={list}>
+          {TASKS.map((each) => {
+            const done = isDone(each);
+            const Icon = done ? CheckIcon : ICONS[each];
+            return (
+              <li key={each}>
+                <button
+                  type="button"
+                  className={styles.task}
+                  aria-current={task === each ? "step" : undefined}
+                  onClick={() => choose(each)}
+                >
+                  <span className={`${styles.taskIcon} ${done ? styles.taskDone : ""}`}>
+                    <Icon aria-hidden="true" />
+                  </span>
+                  <span>
+                    <strong>{w.tasks[each].title}</strong>
+                    {done && <span className={styles.heard}>{w.done}</span>}
+                    <small>{w.tasks[each].note}</small>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
+      <section className={styles.stage} aria-labelledby="task">
+        <div className={styles.guide}>
+          <h2 id="task" ref={guide} tabIndex={-1}>
+            {w.tasks[task].title}
+          </h2>
+          <p role="status">{step.text}</p>
+          <div className={styles.calls}>
+            {canPress && (
+              <button type="button" className={styles.primary} aria-busy={busy} onClick={press}>
+                {label}
+                {!step.action && <ArrowRightIcon aria-hidden="true" />}
+              </button>
+            )}
+            {!canPress && (
+              <span className={styles.waiting}>
+                <LoaderIcon aria-hidden="true" /> {w.onItsWay}
+              </span>
+            )}
+          </div>
+          {failed && (
+            <p className={styles.notice} role="alert">
+              {w.failed}
+            </p>
+          )}
+        </div>
+        {task === "eyes" && <MemoLens words={w} />}
+        {task === "secret" && <Letters words={w} />}
+        {task !== "eyes" && task !== "secret" && <LiveTable words={w} desks={desks} onPay={payFor} />}
+      </section>
+
+      <section className={styles.wallet} aria-label={w.wallets}>
+        <div className={styles.picker} role="group" aria-label={w.wallets}>
+          {PEOPLE.map((who) => (
+            <button key={who} type="button" aria-pressed={shown === who} onClick={() => setShown(who)}>
+              <strong>{w.people[who]}</strong>
+              <small>{w.roles[who]}</small>
+              {news.has(who) && <i />}
+            </button>
+          ))}
+        </div>
+        {PEOPLE.map((who) => (
+          <iframe
+            key={who}
+            title={`${w.wallet}: ${w.people[who]}`}
+            src={`?wallet=${who}`}
+            className={`${shown === who ? "" : styles.away} ${news.has(who) ? styles.fresh : ""}`}
+          />
+        ))}
+        <p>{w.walletsNote}</p>
+      </section>
+
+      <div className={styles.railFoot}>
+        <button type="button" className={styles.again} onClick={onStartAgain}>
+          <RotateCcwIcon aria-hidden="true" /> {w.startAgain}
+        </button>
+        <p className={styles.simulated}>{w.simulated}</p>
+      </div>
+    </div>
+  );
+};
+
+const Site: React.FC = () => {
+  const language: Language = useSyncExternalStore(world.subscribe, world.language);
+  const w = WORDS[language];
+  const [round, setRound] = useState<number>(0);
+  const startAgain = () => {
+    world.reset();
+    setRound((before) => before + 1);
+  };
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   return (
     <div className={styles.site}>
@@ -151,99 +271,7 @@ const Site: React.FC = () => {
           <p>{w.lead}</p>
         </div>
 
-        <div className={styles.desk}>
-          <nav className={styles.rail} aria-label={w.whatItDoes}>
-            <h2>{w.whatItDoes}</h2>
-            <ol ref={list}>
-              {TASKS.map((each) => {
-                const done = isDone(each);
-                const Icon = done ? CheckIcon : ICONS[each];
-                return (
-                  <li key={each}>
-                    <button
-                      type="button"
-                      className={styles.task}
-                      aria-current={task === each ? "step" : undefined}
-                      onClick={() => choose(each)}
-                    >
-                      <span className={`${styles.taskIcon} ${done ? styles.taskDone : ""}`}>
-                        <Icon aria-hidden="true" />
-                      </span>
-                      <span>
-                        <strong>{w.tasks[each].title}</strong>
-                        {done && <span className={styles.heard}>{w.done}</span>}
-                        <small>{w.tasks[each].note}</small>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          </nav>
-
-          <section className={styles.stage} aria-labelledby="task">
-            <div className={styles.guide}>
-              <h2 id="task" ref={guide} tabIndex={-1}>
-                {w.tasks[task].title}
-              </h2>
-              <p role="status">{step.text}</p>
-              <div className={styles.calls}>
-                {step.action && (
-                  <button type="button" className={styles.primary} disabled={busy} onClick={act}>
-                    {step.action.label}
-                  </button>
-                )}
-                {step.done && (
-                  <button type="button" className={styles.primary} onClick={() => (next ? choose(next) : startAgain())}>
-                    {next ? `${w.next}: ${w.tasks[next].title.toLocaleLowerCase(language)}` : w.startAgain}
-                    <ArrowRightIcon aria-hidden="true" />
-                  </button>
-                )}
-                {!step.action && !step.done && (
-                  <span className={styles.waiting}>
-                    <LoaderIcon aria-hidden="true" /> {w.onItsWay}
-                  </span>
-                )}
-              </div>
-              {failed && (
-                <p className={styles.notice} role="alert">
-                  {w.failed}
-                </p>
-              )}
-            </div>
-            {task === "eyes" && <MemoLens words={w} />}
-            {task === "secret" && <Letters words={w} />}
-            {task !== "eyes" && task !== "secret" && <LiveTable words={w} desks={desks} onPay={payFor} />}
-          </section>
-
-          <section className={styles.wallet} aria-label={w.wallets}>
-            <div className={styles.picker} role="group" aria-label={w.wallets}>
-              {PEOPLE.map((who) => (
-                <button key={who} type="button" aria-pressed={shown === who} onClick={() => setShown(who)}>
-                  <strong>{w.people[who]}</strong>
-                  <small>{w.roles[who]}</small>
-                  {news.has(who) && <i />}
-                </button>
-              ))}
-            </div>
-            {PEOPLE.map((who) => (
-              <iframe
-                key={who}
-                title={`${w.wallet}: ${w.people[who]}`}
-                src={`?wallet=${who}`}
-                className={`${shown === who ? "" : styles.away} ${news.has(who) ? styles.fresh : ""}`}
-              />
-            ))}
-            <p>{w.walletsNote}</p>
-          </section>
-
-          <div className={styles.railFoot}>
-            <button type="button" className={styles.again} onClick={startAgain}>
-              <RotateCcwIcon aria-hidden="true" /> {w.startAgain}
-            </button>
-            <p className={styles.simulated}>{w.simulated}</p>
-          </div>
-        </div>
+        <Tour key={round} language={language} again={round > 0} onStartAgain={startAgain} />
 
         <section id="testnet" className={styles.testnet}>
           <h2>{w.testnetTitle}</h2>

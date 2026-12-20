@@ -14,7 +14,7 @@ const en = {
   wallet: "Wallet",
   wallets: "Wallets",
   walletsNote: "Working screens of Zingo PC, in this page's colours.",
-  people: { aliya: "Aliya", bolat: "Bolat", dana: "Dana" },
+  people: { aliya: "Aliya", bolat: "Bolat", dana: "Dana", mallory: "Mallory" },
 
   tasks: {
     split: {
@@ -23,7 +23,7 @@ const en = {
       before:
         "Aliya paid for dinner and wants the shares back. Press the button to ask Bolat and Dana, or do it by hand: “Split a bill” in her wallet.",
       after:
-        "One transaction carried both requests. Each guest's wallet has checked that aliya.zcash is really the one who asks.",
+        "The request is out, everybody's in one transaction. The guest's wallet has already checked that aliya.zcash is really the one who asks.",
     },
     pay: {
       title: "Pay a friend",
@@ -69,6 +69,9 @@ const en = {
   },
   ask: "Ask Bolat and Dana",
   nothingToPay: "There is nothing to pay yet: Aliya has to ask first.",
+  askedWithoutName:
+    "The request is out, but signed with an address and no name. The guest's wallet can prove the address and cannot say whose it is.",
+  othersOwe: "Bolat and Dana owe nothing more at this table. The other guests have no wallet on this page.",
   payFor: { bolat: "Pay for Bolat", dana: "Pay for Dana" },
   arriving: "The payment is on its way. The next block will confirm it in a few seconds.",
   sendFake: "Send the fake request",
@@ -83,6 +86,7 @@ const en = {
   onItsWay: "On its way",
   unchecked: "Not checked yet",
   isAliya: "Proven: aliya.zcash",
+  nameless: "Proven address, no name",
   notAliya: "Not proven to be aliya.zcash",
   collected: (received: string, asked: string) => `${received} of ${asked} TAZ`,
   emptyTable: "Nobody has been asked yet",
@@ -134,7 +138,7 @@ const ru: Words = {
   wallet: "Кошелёк",
   wallets: "Кошельки",
   walletsNote: "Рабочие экраны Zingo PC в цветах этой страницы.",
-  people: { aliya: "Алия", bolat: "Болат", dana: "Дана" },
+  people: { aliya: "Алия", bolat: "Болат", dana: "Дана", mallory: "Мэллори" },
 
   tasks: {
     split: {
@@ -142,8 +146,7 @@ const ru: Words = {
       note: "Приватная просьба каждому гостю",
       before:
         "Алия заплатила за ужин и хочет вернуть доли. Нажмите кнопку, чтобы попросить Болата и Дану, или сделайте это сами: «Разделить счёт» в её кошельке.",
-      after:
-        "Обе просьбы ушли одной транзакцией. Кошелёк каждого гостя уже проверил: просит действительно aliya.zcash.",
+      after: "Просьба ушла всем одной транзакцией. Кошелёк гостя уже проверил: просит действительно aliya.zcash.",
     },
     pay: {
       title: "Заплатить другу",
@@ -188,6 +191,9 @@ const ru: Words = {
   },
   ask: "Попросить Болата и Дану",
   nothingToPay: "Платить пока не за что: сначала Алия должна попросить.",
+  askedWithoutName:
+    "Просьба ушла, но с подписью адреса, без имени. Кошелёк гостя докажет адрес, а чей он, сказать не сможет.",
+  othersOwe: "Болат и Дана за этот стол больше ничего не должны. У остальных гостей на этой странице нет кошелька.",
   payFor: { bolat: "Заплатить за Болата", dana: "Заплатить за Дану" },
   arriving: "Платёж в пути. Через несколько секунд его подтвердит следующий блок.",
   sendFake: "Отправить поддельную просьбу",
@@ -202,6 +208,7 @@ const ru: Words = {
   onItsWay: "В пути",
   unchecked: "Ещё не проверено",
   isAliya: "Доказано: aliya.zcash",
+  nameless: "Адрес доказан, имени нет",
   notAliya: "Не доказано, что это aliya.zcash",
   collected: (received, asked) => `${received} из ${asked} TAZ`,
   emptyTable: "Пока никого не просили",
