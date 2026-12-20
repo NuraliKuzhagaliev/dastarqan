@@ -14,7 +14,7 @@ _Dastarqan_ (дастарқан) is the Kazakh table that everybody shares.
 - Name: Nurali Kuzhagaliev
   - Role: team lead, product and development
 - Name: Abylai Tabayev
-  - Role: team member
+  - Role: product tester
 
 ## 2. Project description
 
