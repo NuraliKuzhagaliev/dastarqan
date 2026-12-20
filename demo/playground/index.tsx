@@ -4,6 +4,7 @@ import "../../src/theme/tokens.css";
 import "../../src/index.css";
 import "../../src/components/common/Global.css";
 import "./page.css";
+import "./site/fonts.css";
 import { createWorld } from "./world.mjs";
 
 type World = ReturnType<typeof createWorld>;
@@ -18,10 +19,9 @@ const root = createRoot(document.getElementById("root")!);
 
 // The page holds the world; every wallet is the same page in a frame, which talks to its parent.
 if (query.has("wallet")) {
-  import("./Wallet").then(({ default: Wallet }) =>
-    root.render(<Wallet language={query.get("lang") === "ru" ? "ru" : "en"} />),
-  );
+  import("./Wallet").then(({ default: Wallet }) => root.render(<Wallet />));
 } else {
   window.dastarqanWorld = createWorld();
-  import("./Stage").then(({ default: Stage }) => root.render(<Stage />));
+  window.dastarqanWorld.setLanguage(navigator.language.startsWith("ru") ? "ru" : "en");
+  import("./site/Site").then(({ default: Site }) => root.render(<Site />));
 }

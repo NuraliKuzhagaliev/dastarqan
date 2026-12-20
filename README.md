@@ -1,11 +1,13 @@
 # Dastarqan: private cards with caller ID for Zcash
 
 Split a dinner by Zcash Name, inside [Zingo PC](https://github.com/zingolabs/zingo-pc). Your friends see that it is really
-you who asks, pay in one click, and your table fills up. The bill is on no server: it lives in the memos of your own wallet.
+you who asks, pay right there, and your table fills up. The bill is on no server: it lives in the memos of your own wallet.
 
 _Dastarqan_ (дастарқан) is the Kazakh table that everybody shares.
 
 **Try it without a wallet or coins:** `node demo/playground.mjs`, see [Running](#5-running).
+
+![The playground: a round table on which Bolat has paid and Dana has been asked](docs/playground.png)
 
 ## 1. Team
 
@@ -77,16 +79,18 @@ No API keys and no environment variables are needed.
 
 ## 5. Running
 
-**Playground**, http://localhost:4173. Three wallets side by side in the browser. The network, the coins and the name
-registry are simulated; the screens, the cards and the proofs are the same files that run in the wallet.
+**Playground**, http://localhost:4173. A live table and three wallets in the browser, in English and Russian. The network,
+the coins and the name registry are simulated; the screens, the cards and the proofs are the same files that run in the
+wallet.
 
 ```bash
 node demo/playground.mjs
 ```
 
-1. _Aliya splits a dinner_, then pay in Bolat's and Dana's wallets and watch Aliya's table.
-2. _Mallory pretends to be Aliya_: the same words and the same name, marked as not proven.
-3. _Bolat forges a message_: why a card can never be used against its author.
+1. _Set the table_, then pay for Bolat and Dana right there, or in their wallets further down, and watch the table fill.
+2. _Mallory pretends to be Aliya_: a request in her name, marked as not proven, with nothing to pay.
+3. _Bolat forges a letter_: why a card can never be used against its author.
+4. _One memo, three pairs of eyes_: the same card as the chain, Bolat and Dana see it.
 
 **The wallet**, with throwaway profiles in `demo/data`, never in an installed Zingo PC. Each name opens a window of its own:
 
@@ -114,11 +118,11 @@ registry.
 
 One dinner for three, 20 December 2026, in three windows of this wallet, with every transaction sent over the Nym mixnet:
 
-| Step                                             | Transaction                                                        |
-| ------------------------------------------------ | ------------------------------------------------------------------ |
-| Alice asks two guests for 0.01 TAZ each, at once | `1c4c81fdc27f73fc956243b0bc7661f506ae7311c60465d3822ee0794bf6b006` |
-| Bob, who has Alice in his contacts, pays         | `25571ca949fdbdd11e9b1664ffd78b33f1ed74e9852d0c44707f5f2503227cdc` |
-| Carol, who does not, pays                        | `3c2e9a6d63d73fdca1f21ce27e1c918a8d29423b4006be478dd49fdc53059451` |
+| Step                                             | Transaction                                                                                                                                                            |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Alice asks two guests for 0.01 TAZ each, at once | [`1c4c81fdc27f73fc956243b0bc7661f506ae7311c60465d3822ee0794bf6b006`](https://testnet.zecblock.com/tx/1c4c81fdc27f73fc956243b0bc7661f506ae7311c60465d3822ee0794bf6b006) |
+| Bob, who has Alice in his contacts, pays         | [`25571ca949fdbdd11e9b1664ffd78b33f1ed74e9852d0c44707f5f2503227cdc`](https://testnet.zecblock.com/tx/25571ca949fdbdd11e9b1664ffd78b33f1ed74e9852d0c44707f5f2503227cdc) |
+| Carol, who does not, pays                        | [`3c2e9a6d63d73fdca1f21ce27e1c918a8d29423b4006be478dd49fdc53059451`](https://testnet.zecblock.com/tx/3c2e9a6d63d73fdca1f21ce27e1c918a8d29423b4006be478dd49fdc53059451) |
 
 ![Alice's table after both guests have paid](docs/testnet-table.png)
 
@@ -127,11 +131,11 @@ as paid.
 
 Alice then registered a real testnet name and asked again, under it:
 
-| Step                                          | Transaction                                                        |
-| --------------------------------------------- | ------------------------------------------------------------------ |
-| The registry records `aliyadastarqan.zcash`   | `7a2c9716da811f969b3081c6eee492d2d100110c7a326cf0c170080574e2ab02` |
-| Alice asks both guests, signed with that name | `1912947991223b49635a90ce9723338cdf7829976f8407a3008e573a0a3bd90c` |
-| Carol sees the name proven, and pays          | `ccd75a7f199ab38c90408d4b8d30394f12aa5db6d9fb6a08e9fc638e915702e4` |
+| Step                                          | Transaction                                                                                                                                                            |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The registry records `aliyadastarqan.zcash`   | [`7a2c9716da811f969b3081c6eee492d2d100110c7a326cf0c170080574e2ab02`](https://testnet.zecblock.com/tx/7a2c9716da811f969b3081c6eee492d2d100110c7a326cf0c170080574e2ab02) |
+| Alice asks both guests, signed with that name | [`1912947991223b49635a90ce9723338cdf7829976f8407a3008e573a0a3bd90c`](https://testnet.zecblock.com/tx/1912947991223b49635a90ce9723338cdf7829976f8407a3008e573a0a3bd90c) |
+| Carol sees the name proven, and pays          | [`ccd75a7f199ab38c90408d4b8d30394f12aa5db6d9fb6a08e9fc638e915702e4`](https://testnet.zecblock.com/tx/ccd75a7f199ab38c90408d4b8d30394f12aa5db6d9fb6a08e9fc638e915702e4) |
 
 ![Carol's screen: the same author without a name, and proven to be aliyadastarqan.zcash](docs/testnet-proven.png)
 
@@ -158,6 +162,9 @@ Alice then registered a real testnet name and asked again, under it:
 - **Libraries:** `@noble/curves`, `@noble/hashes`, `@scure/base`, `zcashname-sdk` (all MIT). Test vectors:
   [zcash-test-vectors](https://github.com/zcash/zcash-test-vectors). The idea of keeping a development profile apart in one
   folder comes from [zingo-petitions](https://github.com/AmanbaiulyAbussagit/zingo-petitions) (MIT).
+- **The playground's look:** the beams, the running numbers and the decoding text are adapted from
+  [Magic UI](https://magicui.design) (MIT, [notice](demo/playground/site/LICENSE-magicui.txt)); the fonts are Noto Serif
+  Display and Onest (SIL Open Font License, [texts](demo/playground/fonts)).
 - **AI:** Claude Code wrote code, tests and documents under the team's direction.
 
 License: [MIT](LICENSE).

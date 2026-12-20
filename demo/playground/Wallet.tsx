@@ -73,7 +73,8 @@ const Screens: React.FC = () => {
 };
 
 /** One person's wallet: the screens of Zingo PC over the simulated network. */
-const Wallet: React.FC<{ language: Language }> = ({ language }) => {
+const Wallet: React.FC = () => {
+  const language: Language = useSyncExternalStore(world.subscribe, world.language);
   const version = useSyncExternalStore(world.subscribe, world.version);
   const context = useMemo(() => {
     const valueTransfers = world.transfersOf(who).map(toTransfer).reverse();

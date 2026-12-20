@@ -15,7 +15,7 @@ const viewingKeyOf = (i) => cards.hexToBytes(vectors[i + 2].slice(2, 5).join("")
 
 export function createWorld() {
   const listeners = new Set();
-  const state = { height: 4_763_900, transactions: [], registryUp: true };
+  const state = { height: 4_763_900, transactions: [], registryUp: true, language: "en" };
   const notify = () => listeners.forEach((listener) => listener());
   setInterval(() => {
     state.height++;
@@ -116,8 +116,23 @@ export function createWorld() {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    /** Every output so far, with who sent it to whom, for drawing. Only Aliya's own letters are not fakes. */
+    flights: () =>
+      state.transactions.flatMap(({ txid, from, outputs }) =>
+        outputs.map(({ address, memo }, i) => ({
+          id: `${txid}:${i}`,
+          from,
+          to: PEOPLE.find((name) => wallets[name].address === address),
+          cargo: from === "mallory" ? "fake" : memo.includes("\nPaid ") ? "coin" : "letter",
+        })),
+      ),
     version: () => `${state.height}:${state.transactions.length}:${state.registryUp}`,
     height: () => state.height,
+    language: () => state.language,
+    setLanguage: (language) => {
+      state.language = language;
+      notify();
+    },
     isRegistryUp: () => state.registryUp,
     setRegistry: (up) => {
       state.registryUp = up;
@@ -148,6 +163,33 @@ export function createWorld() {
         { address: wallets.dana.address, amount: 1_250_000 },
       ];
       submit("aliya", asOutputs(await desks.aliya.newTable(CHAIN, { title: "Dinner at Navat", as: "aliya", seats })));
+    },
+
+    /** What a click on Pay does, without Zingo's confirmation: pays the first proven request that is open. */
+    async pay(name) {
+      const { requests } = await desks[name].read(CHAIN);
+      const open = requests.find(({ trust, settled }) => trust === "verified" && !settled);
+      if (open) submit(name, asOutputs(await desks[name].payRequest(CHAIN, { key: open.key })));
+    },
+
+    /** A card from Aliya to Bolat, and whether Bolat could have made one like it. */
+    sample() {
+      const sides = { from: wallets.aliya.receiver, to: wallets.bolat.receiver };
+      const card = {
+        ...request,
+        table: newTable(),
+        seats: 2,
+        amount: 1_250_000,
+        issuedAt: now(),
+        text: "Dinner at Navat",
+      };
+      const memo = cards.writeCard(card, { ...sides, identity: wallets.aliya.identity });
+      const same = cards.writeCard(card, { ...sides, identity: wallets.bolat.identity });
+      return {
+        memo,
+        provenToBolat: cards.provenBy(cards.readCard(memo), sides),
+        bolatCouldWriteIt: cards.provenBy(cards.readCard(same), sides),
+      };
     },
 
     /** Mallory writes the very same request in Aliya's name. All she lacks is Aliya's key. */
