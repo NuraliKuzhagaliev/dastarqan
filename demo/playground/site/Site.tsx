@@ -1,20 +1,13 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowUpRightIcon } from "lucide-react";
-import proven from "../../../docs/testnet-proven.png";
+import { ArrowRightIcon, ArrowUpRightIcon, CheckIcon, LoaderIcon, RotateCcwIcon } from "lucide-react";
 import { Horn } from "./Cloth";
+import Letters from "./Letters";
 import LiveTable from "./LiveTable";
 import MemoLens from "./MemoLens";
+import { ICONS, TASKS, type Task, VIEWS, stepOf } from "./tasks";
+import { type Guest, PEOPLE, type Person, useDesks } from "./useDesk";
 import { type Language, WORDS } from "./words";
 import styles from "./site.module.css";
-
-type Forged = { memo: string; text: string; passes: boolean; passesForDana: boolean }[];
-type Scene = "dinner" | "scam" | "forge" | "registry";
-
-const PEOPLE = [
-  { who: "aliya", label: "aliya.zcash" },
-  { who: "bolat", label: "bolat.zcash" },
-  { who: "dana", label: "Dana" },
-] as const;
 
 /** The two dinners that README.md describes, on Zcash testnet. */
 const ON_TESTNET = [
@@ -35,9 +28,10 @@ function useNews(): Set<string> {
   const timer = useRef<number>();
   const [news, setNews] = useState<Set<string>>(new Set());
   useEffect(() => {
-    const fresh = world.flights().slice(counted.current);
+    const flights = world.flights();
+    const fresh = flights.slice(counted.current);
+    counted.current = flights.length; // fewer than before after a new start
     if (fresh.length === 0) return;
-    counted.current += fresh.length;
     setNews(new Set(fresh.map(({ to }: { to: string }) => to)));
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setNews(new Set()), 6000);
@@ -48,68 +42,94 @@ function useNews(): Set<string> {
 
 const Site: React.FC = () => {
   const language: Language = useSyncExternalStore(world.subscribe, world.language);
-  const [shown, setShown] = useState<string>("bolat");
-  const [scene, setScene] = useState<Scene | "">("");
-  const [busy, setBusy] = useState<boolean>(false);
-  const [forged, setForged] = useState<Forged | null>(null);
-  const [failed, setFailed] = useState<boolean>(false);
-  const letters = useRef<HTMLHeadingElement>(null);
-  useSyncExternalStore(world.subscribe, world.version);
-  const news = useNews();
-  const table = useRef<HTMLDivElement>(null);
   const w = WORDS[language];
-  const registryUp = world.isRegistryUp();
+  const desks = useDesks();
+  const news = useNews();
+  const [task, setTask] = useState<Task>("split");
+  const [finished, setFinished] = useState<Task[]>([]);
+  const [outageSeen, setOutageSeen] = useState<boolean>(false);
+  const [shown, setShown] = useState<Person>("aliya");
+  const [busy, setBusy] = useState<boolean>(false);
+  const [failed, setFailed] = useState<boolean>(false);
+  const guide = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
-  useEffect(() => {
-    if (!forged) return;
-    letters.current?.focus({ preventScroll: true });
-    letters.current?.parentElement?.scrollIntoView({ block: "nearest" });
-  }, [forged]);
-
-  /** On a small screen the buttons and the table do not fit together. */
-  const showTable = () => {
-    const { top = 0, bottom = 0 } = table.current?.getBoundingClientRect() ?? {};
-    if (top < 0 || bottom > window.innerHeight) table.current?.scrollIntoView({ block: "center" });
+  const show = ({ who, screen }: (typeof VIEWS)[Task]) => {
+    setShown(who);
+    world.openScreen(who, screen);
   };
-
-  const acts: Record<Scene, () => Promise<unknown>> = {
-    dinner: world.dinner,
-    scam: world.scam,
-    forge: async () => setForged(await world.forge()),
-    registry: async () => world.setRegistry(!registryUp),
-  };
-  const play = (name: Scene) => async () => {
-    if (name !== "forge") showTable();
+  const attempt = async (run: () => unknown) => {
     setBusy(true);
     setFailed(false);
-    setScene(name);
-    if (name !== "forge") setForged(null);
     try {
-      await acts[name]();
+      await run();
     } catch {
       setFailed(true);
     } finally {
       setBusy(false);
     }
   };
-  const scenes: Scene[] = ["dinner", "scam", "forge", "registry"];
+
+  const choose = (next: Task) => {
+    setTask(next);
+    setFailed(false);
+    if (!world.isRegistryUp()) world.setRegistry(true); // the other tasks need it
+    show(VIEWS[next]);
+    guide.current?.focus({ preventScroll: true });
+    // On a small screen the list and the task do not fit together.
+    if ((guide.current?.getBoundingClientRect().top ?? 0) < 64 || window.innerWidth < 1200)
+      guide.current?.scrollIntoView({ block: "start" });
+  };
+  const startAgain = () => {
+    world.reset();
+    setTask("split");
+    setFinished([]);
+    setOutageSeen(false);
+    setFailed(false);
+    setShown("aliya");
+  };
+  const payFor = async (who: Guest) => {
+    show({ who, screen: "dastarqan" });
+    await attempt(() => world.pay(who));
+  };
+
+  // On a phone the list is a strip: the task that is open stays in sight.
+  useEffect(() => {
+    const item = list.current?.children[TASKS.indexOf(task)] as HTMLElement | undefined;
+    list.current?.scrollTo({ left: (item?.offsetLeft ?? 0) - 16 });
+  }, [task]);
+
+  const step = stepOf(task, desks, w, outageSeen);
+  // A task stays done, also when a new dinner follows. Where there is only something to read, it has to be opened.
+  const doneNow = TASKS.filter(
+    (each) => (each === task || !(each === "eyes" || each === "secret")) && stepOf(each, desks, w, outageSeen).done,
+  ).join();
+  useEffect(() => {
+    if (doneNow) setFinished((before) => [...new Set([...before, ...(doneNow.split(",") as Task[])])]);
+  }, [doneNow]);
+
+  const act = async () => {
+    if (!step.action) return;
+    const { run, view } = step.action;
+    if (task === "outage") setOutageSeen(true);
+    await attempt(run);
+    if (view) show(view);
+  };
+  const next = TASKS[TASKS.indexOf(task) + 1];
+  const isDone = (each: Task) => finished.includes(each);
 
   return (
     <div className={styles.site}>
       <header className={styles.top}>
-        <a href="#top" className={styles.mark}>
+        <span className={styles.mark}>
           <Horn className={styles.markHorn} />
           Dastarqan
-        </a>
-        <nav aria-label={w.sections}>
-          <a href="#card">{w.navCard}</a>
-          <a href="#wallets">{w.navWallets}</a>
-          <a href="#testnet">{w.navTestnet}</a>
-        </nav>
+        </span>
+        <a href="#testnet">{w.navTestnet}</a>
         <div className={styles.languages} role="group" aria-label="Language">
           {(["en", "ru"] as const).map((each) => (
             <button
@@ -125,134 +145,124 @@ const Site: React.FC = () => {
         </div>
       </header>
 
-      <main id="top">
-        <section className={styles.hero}>
-          <div className={styles.pitch}>
-            <h1>{w.title}</h1>
-            <p className={styles.lead}>{w.lead}</p>
-            <div className={styles.calls}>
-              <button type="button" className={styles.primary} disabled={busy} onClick={play("dinner")}>
-                {w.start}
-              </button>
-              <a href="#wallets" className={styles.secondary}>
-                {w.openWallets}
-              </a>
+      <main>
+        <div className={styles.pitch}>
+          <h1>{w.title}</h1>
+          <p>{w.lead}</p>
+        </div>
+
+        <div className={styles.desk}>
+          <nav className={styles.rail} aria-label={w.whatItDoes}>
+            <h2>{w.whatItDoes}</h2>
+            <ol ref={list}>
+              {TASKS.map((each) => {
+                const done = isDone(each);
+                const Icon = done ? CheckIcon : ICONS[each];
+                return (
+                  <li key={each}>
+                    <button
+                      type="button"
+                      className={styles.task}
+                      aria-current={task === each ? "step" : undefined}
+                      onClick={() => choose(each)}
+                    >
+                      <span className={`${styles.taskIcon} ${done ? styles.taskDone : ""}`}>
+                        <Icon aria-hidden="true" />
+                      </span>
+                      <span>
+                        <strong>{w.tasks[each].title}</strong>
+                        {done && <span className={styles.heard}>{w.done}</span>}
+                        <small>{w.tasks[each].note}</small>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          <section className={styles.stage} aria-labelledby="task">
+            <div className={styles.guide}>
+              <h2 id="task" ref={guide} tabIndex={-1}>
+                {w.tasks[task].title}
+              </h2>
+              <p role="status">{step.text}</p>
+              <div className={styles.calls}>
+                {step.action && (
+                  <button type="button" className={styles.primary} disabled={busy} onClick={act}>
+                    {step.action.label}
+                  </button>
+                )}
+                {step.done && (
+                  <button type="button" className={styles.primary} onClick={() => (next ? choose(next) : startAgain())}>
+                    {next ? `${w.next}: ${w.tasks[next].title.toLocaleLowerCase(language)}` : w.startAgain}
+                    <ArrowRightIcon aria-hidden="true" />
+                  </button>
+                )}
+                {!step.action && !step.done && (
+                  <span className={styles.waiting}>
+                    <LoaderIcon aria-hidden="true" /> {w.onItsWay}
+                  </span>
+                )}
+              </div>
+              {failed && (
+                <p className={styles.notice} role="alert">
+                  {w.failed}
+                </p>
+              )}
             </div>
+            {task === "eyes" && <MemoLens words={w} />}
+            {task === "secret" && <Letters words={w} />}
+            {task !== "eyes" && task !== "secret" && <LiveTable words={w} desks={desks} onPay={payFor} />}
+          </section>
+
+          <section className={styles.wallet} aria-label={w.wallets}>
+            <div className={styles.picker} role="group" aria-label={w.wallets}>
+              {PEOPLE.map((who) => (
+                <button key={who} type="button" aria-pressed={shown === who} onClick={() => setShown(who)}>
+                  <strong>{w.people[who]}</strong>
+                  <small>{w.roles[who]}</small>
+                  {news.has(who) && <i />}
+                </button>
+              ))}
+            </div>
+            {PEOPLE.map((who) => (
+              <iframe
+                key={who}
+                title={`${w.wallet}: ${w.people[who]}`}
+                src={`?wallet=${who}`}
+                className={`${shown === who ? "" : styles.away} ${news.has(who) ? styles.fresh : ""}`}
+              />
+            ))}
+            <p>{w.walletsNote}</p>
+          </section>
+
+          <div className={styles.railFoot}>
+            <button type="button" className={styles.again} onClick={startAgain}>
+              <RotateCcwIcon aria-hidden="true" /> {w.startAgain}
+            </button>
             <p className={styles.simulated}>{w.simulated}</p>
           </div>
-          <div ref={table}>
-            <LiveTable words={w} />
-          </div>
-        </section>
-
-        <section className={styles.scenes} aria-label={w.scenes}>
-          {scenes.map((name) => {
-            const words = name === "registry" && !registryUp ? w.registryBack : w[name];
-            return (
-              <button
-                key={name}
-                type="button"
-                disabled={busy}
-                aria-pressed={scene === name}
-                className={styles.act}
-                onClick={play(name)}
-              >
-                <strong>{words.title}</strong>
-                <span>{words.hint}</span>
-              </button>
-            );
-          })}
-        </section>
-
-        {forged && (
-          <section className={styles.forged}>
-            <h2 ref={letters} tabIndex={-1}>
-              {w.forgeTitle}
-            </h2>
-            <div className={styles.letters}>
-              {forged.map(({ memo, text, passes, passesForDana }) => (
-                <article key={memo} className={styles.sheet}>
-                  <blockquote>{text}</blockquote>
-                  <code>{memo.slice(memo.indexOf("zcard1"))}</code>
-                  <dl>
-                    <div>
-                      <dt>{w.forBolat}</dt>
-                      <dd className={passes ? styles.yes : ""}>{passes ? w.yes : w.no}</dd>
-                    </div>
-                    <div>
-                      <dt>{w.forDana}</dt>
-                      <dd className={passesForDana ? styles.yes : ""}>{passesForDana ? w.yes : w.no}</dd>
-                    </div>
-                  </dl>
-                </article>
-              ))}
-            </div>
-            <p>{w.forgeEnd}</p>
-          </section>
-        )}
-
-        <div id="card" className={styles.anchor}>
-          <MemoLens words={w} />
         </div>
 
-        <section id="wallets" className={`${styles.anchor} ${styles.wallets}`}>
-          <h2>{w.walletsTitle}</h2>
-          <p>{w.walletsLead}</p>
-          <div className={styles.picker} role="group" aria-label={w.navWallets}>
-            {PEOPLE.map(({ who, label }) => (
-              <button key={who} type="button" aria-pressed={shown === who} onClick={() => setShown(who)}>
-                {label}
-                {news.has(who) && <i />}
-              </button>
+        <section id="testnet" className={styles.testnet}>
+          <h2>{w.testnetTitle}</h2>
+          <p>{w.testnetLead}</p>
+          <ol>
+            {ON_TESTNET.map(([event, txid]) => (
+              <li key={txid}>
+                <a href={`https://testnet.zecblock.com/tx/${txid}`} target="_blank" rel="noreferrer">
+                  <span>{w.testnet[event]}</span>
+                  <code>
+                    {txid.slice(0, 10)}…{txid.slice(-8)}
+                  </code>
+                  <ArrowUpRightIcon aria-hidden="true" />
+                </a>
+              </li>
             ))}
-          </div>
-          <div className={styles.frames}>
-            {PEOPLE.map(({ who, label }) => (
-              <section
-                key={who}
-                className={`${styles.frame} ${shown === who ? styles.frameShown : ""} ${news.has(who) ? styles.frameNews : ""}`}
-              >
-                <h3>
-                  {label} <small>{w.roles[who]}</small>
-                </h3>
-                <iframe title={label} src={`?wallet=${who}`} />
-              </section>
-            ))}
-          </div>
-        </section>
-
-        <section id="testnet" className={`${styles.anchor} ${styles.testnet}`}>
-          <div>
-            <h2>{w.testnetTitle}</h2>
-            <p>{w.testnetLead}</p>
-            <ol>
-              {ON_TESTNET.map(([step, txid]) => (
-                <li key={txid}>
-                  <a href={`https://testnet.zecblock.com/tx/${txid}`} target="_blank" rel="noreferrer">
-                    <span>{w.testnet[step]}</span>
-                    <code>
-                      {txid.slice(0, 10)}…{txid.slice(-8)}
-                    </code>
-                    <ArrowUpRightIcon aria-hidden="true" />
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <img src={proven} alt={w.testnetImage} width={2004} height={957} loading="lazy" />
+          </ol>
         </section>
       </main>
-
-      {failed && (
-        <div className={styles.notice} role="alert">
-          <span>{registryUp ? w.failed : w.noRegistry}</span>
-          {!registryUp && (
-            <button type="button" onClick={play("registry")}>
-              {w.registryBack.title}
-            </button>
-          )}
-        </div>
-      )}
 
       <footer className={styles.foot}>
         <Horn className={styles.footHorn} />

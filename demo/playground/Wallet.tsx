@@ -1,5 +1,5 @@
 import { who, world } from "./bridge";
-import React, { useMemo, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useMemo, useSyncExternalStore } from "react";
 import { MemoryRouter } from "react-router-dom";
 import {
   AddressBookEntryClass,
@@ -17,6 +17,7 @@ import { SnackbarHost } from "../../src/components/ui/Snackbar";
 import { ContextApp, defaultAppState } from "../../src/context/ContextAppState";
 import { type Language, StaticI18n, useI18n } from "../../src/i18n/i18n";
 import { UNKNOWN_MIXNET_VIEW } from "../../src/rpc/components/mixnetPresenter";
+import "./wallet.css";
 import styles from "./playground.module.css";
 
 const ZATS = 1e8;
@@ -49,14 +50,14 @@ type Tab = "dastarqan" | "messages";
 
 const Screens: React.FC = () => {
   const { t } = useI18n();
-  const [tab, setTab] = useState<Tab>("dastarqan");
+  const tab: Tab = useSyncExternalStore(world.subscribe, () => world.screenOf(who));
   return (
     <>
       <div className={styles.walletTabs}>
         <Segmented<Tab>
           label="Screen"
           value={tab}
-          onChange={setTab}
+          onChange={(next) => world.openScreen(who, next)}
           options={[
             { value: "dastarqan", label: t("dastarqan.title") },
             { value: "messages", label: t("messages.title") },
@@ -76,6 +77,9 @@ const Screens: React.FC = () => {
 const Wallet: React.FC = () => {
   const language: Language = useSyncExternalStore(world.subscribe, world.language);
   const version = useSyncExternalStore(world.subscribe, world.version);
+  useEffect(() => {
+    document.documentElement.lang = language; // the font draws some Cyrillic letters by language
+  }, [language]);
   const context = useMemo(() => {
     const valueTransfers = world.transfersOf(who).map(toTransfer).reverse();
     const balance = world.balanceOf(who) / ZATS;

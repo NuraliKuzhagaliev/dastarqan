@@ -16,7 +16,9 @@ const noise = (length: number): string =>
 /** One real card, seen by three pairs of eyes. */
 const MemoLens: React.FC<{ words: Words }> = ({ words: w }) => {
   const [reader, setReader] = useState<Reader>("world");
-  const { memo, provenToBolat, bolatCouldWriteIt } = useMemo(() => window.dastarqanWorld.sample(), []);
+  // A new card for a new language: its text is written in it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const { memo, provenToBolat, bolatCouldWriteIt } = useMemo(() => window.dastarqanWorld.sample(), [w]);
   const card = memo.indexOf("zcard1");
   // What is on the chain is encrypted to Bolat. These bytes are random and only show how much it says.
   const cipher = useMemo(() => noise(memo.length), [memo]);
@@ -29,23 +31,13 @@ const MemoLens: React.FC<{ words: Words }> = ({ words: w }) => {
   }[reader];
 
   return (
-    <section className={styles.lens} aria-labelledby="lens">
-      <div className={styles.lensWords}>
-        <h2 id="lens">{w.lensTitle}</h2>
-        <p>{w.lensLead}</p>
-        <div className={styles.readers} role="group" aria-label={w.lensTitle}>
-          {READERS.map((each) => (
-            <button
-              key={each}
-              type="button"
-              aria-pressed={reader === each}
-              className={styles.reader}
-              onClick={() => setReader(each)}
-            >
-              {w.readers[each]}
-            </button>
-          ))}
-        </div>
+    <div className={styles.lens}>
+      <div className={styles.readers} role="group" aria-label={w.tasks.eyes.title}>
+        {READERS.map((each) => (
+          <button key={each} type="button" aria-pressed={reader === each} onClick={() => setReader(each)}>
+            {w.readers[each]}
+          </button>
+        ))}
       </div>
       <div className={`${styles.paper} ${styles[`paper-${reader}`]}`}>
         <pre className={styles.memo}>
@@ -59,7 +51,7 @@ const MemoLens: React.FC<{ words: Words }> = ({ words: w }) => {
           <span>{verdict}</span>
         </p>
       </div>
-    </section>
+    </div>
   );
 };
 

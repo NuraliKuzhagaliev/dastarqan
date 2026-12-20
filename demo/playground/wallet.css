@@ -1,0 +1,108 @@
+/* Zingo PC's screens in the colours of this page. Zingo itself keeps its own (src/theme/tokens.css). */
+:root {
+  --bg-canvas: #0d090c;
+  --bg-surface: #1c1216;
+  --bg-chrome: #1c1216;
+  --bottom-sheet-border: #3a2a2c;
+  --border-focus: #8a6a26;
+  --border-subtle: #f5ecd914;
+  --bg-scrim: #070506b8;
+
+  --fg-default: #f5ecd9;
+  --fg-muted: #b3a994;
+  --fg-option-icon: #cdc3ae;
+  --border-muted: #7d7362;
+  --bg-muted: #b3a994;
+  --bg-muted-subtle: #f5ecd914;
+
+  /* Gold is for what can be pressed, green for what is proven or paid. */
+  --fg-accent: #4ed34a;
+  --border-accent: #f4b728;
+  --bg-accent: #f4b728;
+  --bg-accent-subtle: #4ed34a1f;
+  --fg-on-accent: #221500;
+  --fg-accent-disabled: #8a6a26;
+  --border-accent-disabled: #6e5521;
+  --bg-accent-disabled: #8a6a26;
+
+  --fg-warning: #ff9f5a;
+  --border-warning: #6b4226;
+  --bg-warning: #24150e;
+  --bg-warning-subtle: #ff9f5a1f;
+  --fg-danger: #ff7b72;
+  --border-danger: #ff7b72;
+  --bg-danger: #ff7b72;
+  --bg-danger-subtle: #ff7b721f;
+
+  --fg-category-1: #f4b728;
+  --bg-category-1: #f4b7281f;
+  --fg-category-2: #e9c9a0;
+  --bg-category-2: #e9c9a01f;
+  --fg-category-5: #f0a0a8;
+  --bg-category-5: #f0a0a81f;
+
+  --focus-ring: #f4b728;
+  --font-sans: "Sofia Sans", sans-serif;
+  --text-2xs: 13px;
+  --leading-2xs: 18px;
+  --text-xs: 14px;
+  --leading-xs: 18px;
+  --text-sm: 15px;
+  --leading-sm: 20px;
+  --text-body: 16px;
+  --leading-body: 22px;
+  --control-height: 44px;
+  --control-height-sm: 36px;
+  --canvas-pad-y: 16px;
+  --canvas-pad-x: 16px;
+}
+
+::selection {
+  background: var(--bg-accent);
+  color: var(--fg-on-accent);
+}
+
+/* The tab above already says which screen this is. */
+.Surface-module__screenTitle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.Dastarqan-module__actions {
+  width: 100%;
+  margin: 0;
+}
+
+.Dastarqan-module__actions > button {
+  flex: 1 1 auto;
+  padding: 0 var(--space-12);
+}
+
+.Dastarqan-module__tableTitle {
+  font-family: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.Dastarqan-module__requestAmount {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.Dastarqan-module__cloth {
+  fill: #3d0d18;
+  stroke: #f4b72833;
+}
+
+.Dastarqan-module__ringFill {
+  stroke: var(--fg-accent);
+}
+
+.Dastarqan-module__paid circle,
+.Dastarqan-module__over circle {
+  fill: var(--fg-accent);
+}

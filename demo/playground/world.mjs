@@ -10,13 +10,34 @@ const BLOCK_MS = 4000;
 const START_BALANCE = 1 * ZATS;
 
 // Viewing keys from the official Zcash test vectors. Nobody keeps money there.
+/** What people write to each other, in the language of the page. */
+const TEXTS = {
+  en: {
+    dinner: "Dinner at Navat",
+    scam: "Taxi home, please hurry",
+    letter: "See you at seven",
+    forged: "I owe you a car",
+  },
+  ru: {
+    dinner: "Ужин в «Навате»",
+    scam: "Такси домой, срочно",
+    letter: "Встречаемся в семь",
+    forged: "Я должна тебе машину",
+  },
+};
+
 const PEOPLE = ["aliya", "bolat", "dana", "mallory"];
 const viewingKeyOf = (i) => cards.hexToBytes(vectors[i + 2].slice(2, 5).join(""));
 
 export function createWorld() {
   const listeners = new Set();
-  const state = { height: 4_763_900, transactions: [], registryUp: true, language: "en" };
+  const state = { height: 4_763_900, transactions: [], registryUp: true, language: "en", changes: 0, screens: {} };
   const notify = () => listeners.forEach((listener) => listener());
+  const changed = () => {
+    state.changes++;
+    notify();
+  };
+  const texts = () => TEXTS[state.language];
   setInterval(() => {
     state.height++;
     notify();
@@ -74,7 +95,7 @@ export function createWorld() {
   function submit(from, outputs) {
     const txid = cards.bytesToHex(globalThis.crypto.getRandomValues(new Uint8Array(32)));
     state.transactions.push({ txid, from, outputs, height: state.height, time: Math.floor(Date.now() / 1000) });
-    notify();
+    changed();
     return txid;
   }
 
@@ -126,7 +147,7 @@ export function createWorld() {
           cargo: from === "mallory" ? "fake" : memo.includes("\nPaid ") ? "coin" : "letter",
         })),
       ),
-    version: () => `${state.height}:${state.transactions.length}:${state.registryUp}`,
+    version: () => `${state.height}:${state.changes}`,
     height: () => state.height,
     language: () => state.language,
     setLanguage: (language) => {
@@ -136,7 +157,18 @@ export function createWorld() {
     isRegistryUp: () => state.registryUp,
     setRegistry: (up) => {
       state.registryUp = up;
+      changed();
+    },
+    /** Which screen a wallet shows: "dastarqan" or "messages". */
+    screenOf: (name) => state.screens[name] ?? "dastarqan",
+    openScreen: (name, screen) => {
+      state.screens = { ...state.screens, [name]: screen };
       notify();
+    },
+    /** Back to the beginning: nobody has sent anything. */
+    reset: () => {
+      Object.assign(state, { transactions: [], registryUp: true, screens: {} });
+      changed();
     },
 
     /** What the preload bridge offers to the renderer. */
@@ -162,7 +194,7 @@ export function createWorld() {
         { address: wallets.bolat.address, name: "bolat", amount: 1_250_000 },
         { address: wallets.dana.address, amount: 1_250_000 },
       ];
-      submit("aliya", asOutputs(await desks.aliya.newTable(CHAIN, { title: "Dinner at Navat", as: "aliya", seats })));
+      submit("aliya", asOutputs(await desks.aliya.newTable(CHAIN, { title: texts().dinner, as: "aliya", seats })));
     },
 
     /** What a click on Pay does, without Zingo's confirmation: pays the first proven request that is open. */
@@ -181,7 +213,7 @@ export function createWorld() {
         seats: 2,
         amount: 1_250_000,
         issuedAt: now(),
-        text: "Dinner at Navat",
+        text: texts().dinner,
       };
       const memo = cards.writeCard(card, { ...sides, identity: wallets.aliya.identity });
       const same = cards.writeCard(card, { ...sides, identity: wallets.bolat.identity });
@@ -195,10 +227,17 @@ export function createWorld() {
     /** Mallory writes the very same request in Aliya's name. All she lacks is Aliya's key. */
     async scam() {
       const memo = cards.writeCard(
-        { ...request, table: newTable(), amount: 5_000_000, issuedAt: now(), text: "Taxi home, please hurry" },
+        { ...request, table: newTable(), amount: 5_000_000, issuedAt: now(), text: texts().scam },
         { from: wallets.mallory.receiver, to: wallets.bolat.receiver, identity: wallets.mallory.identity },
       );
+      state.transactions = state.transactions.filter(({ from }) => from !== "mallory"); // one fake is enough
       submit("mallory", [{ address: wallets.bolat.address, amount: 0, memo }]);
+    },
+
+    /** Aliya writes to Bolat, and signs. */
+    async message() {
+      const letter = { address: wallets.bolat.address, as: "aliya", text: texts().letter };
+      submit("aliya", asOutputs(await desks.aliya.writeMessage(CHAIN, letter)));
     },
 
     /** Two messages "from Aliya to Bolat": hers, and one that Bolat made himself. What each reader can tell. */
@@ -206,13 +245,10 @@ export function createWorld() {
       const base = { ...request, type: "message", amount: 0, table: newTable(), issuedAt: now() };
       const sides = { from: wallets.aliya.receiver, to: wallets.bolat.receiver };
       const genuine = cards.writeCard(
-        { ...base, text: "See you at seven" },
+        { ...base, text: texts().letter },
         { ...sides, identity: wallets.aliya.identity },
       );
-      const forged = cards.writeCard(
-        { ...base, text: "I owe you a car" },
-        { ...sides, identity: wallets.bolat.identity },
-      );
+      const forged = cards.writeCard({ ...base, text: texts().forged }, { ...sides, identity: wallets.bolat.identity });
       return [genuine, forged].map((memo) => {
         const card = cards.readCard(memo);
         return {

@@ -3,11 +3,14 @@
 }
 
 .walletTabs {
-  padding: var(--space-16) var(--space-16) 0;
+  padding: var(--space-16) var(--canvas-pad-x) 0;
 }
 
-@media (max-width: 400px) {
-  .wallet {
-    --canvas-pad-x: var(--space-8);
-  }
+.walletTabs > * {
+  display: flex;
+}
+
+.walletTabs button {
+  flex: 1;
+  height: 38px;
 }

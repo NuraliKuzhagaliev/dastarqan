@@ -32,7 +32,10 @@ module.exports = {
           },
           {
             test: /\.module\.css$/,
-            use: ["style-loader", { loader: "css-loader", options: { modules: true } }],
+            use: [
+              "style-loader",
+              { loader: "css-loader", options: { modules: { localIdentName: "[name]__[local]" } } },
+            ],
           },
           { test: /\.css$/, use: ["style-loader", "css-loader"] },
           { test: /\.(png|svg|jpe?g|gif|woff2?)$/, type: "asset/resource" },

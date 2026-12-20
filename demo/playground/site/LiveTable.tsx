@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { CheckIcon, ShieldAlertIcon, ShieldCheckIcon, ShieldQuestionIcon } from "lucide-react";
 import { zecText } from "../../../src/cards/split";
 import type { CardRequest, Desk, SeatState } from "../../../src/cards/types";
+import type { Desks, Guest as GuestName, Person } from "./useDesk";
 import { Beam, Burst, type Cargo, Ticker, isCalm, wayBetween } from "./motion";
 import { Cloth } from "./Cloth";
 import type { Words } from "./words";
@@ -11,37 +12,21 @@ const world = window.dastarqanWorld;
 const FLIGHT_MS = 2400;
 const BURST_MS = 2200;
 
-type Person = "aliya" | "bolat" | "dana" | "mallory";
-const PLACES: Record<Person, [number, number]> = {
+type Somebody = Person | "mallory";
+const PLACES: Record<Somebody, [number, number]> = {
   aliya: [320, 66],
   bolat: [92, 452],
   dana: [548, 452],
   mallory: [580, 92],
 };
-const NAMES: Record<Person, string> = {
+const NAMES: Record<Somebody, string> = {
   aliya: "aliya.zcash",
   bolat: "bolat.zcash",
   dana: "Dana",
   mallory: "Mallory",
 };
 
-/** What one wallet knows, read by the code of Zingo PC, and read again whenever the simulated network moves. */
-function useDesk(who: Person): Desk | null {
-  const version = useSyncExternalStore(world.subscribe, world.version);
-  const [desk, setDesk] = useState<Desk | null>(null);
-  useEffect(() => {
-    let replaced = false;
-    world.invoke(who, "cards:read", "test").then((answer: { ok: boolean } & Desk) => {
-      if (!replaced && answer.ok) setDesk(answer);
-    });
-    return () => {
-      replaced = true;
-    };
-  }, [who, version]);
-  return desk;
-}
-
-type Flight = { id: string; from: Person; to: Person; cargo: Cargo };
+type Flight = { id: string; from: Somebody; to: Somebody; cargo: Cargo };
 
 /** The outputs that were sent a moment ago. */
 function useFlights(): Flight[] {
@@ -58,22 +43,23 @@ function useFlights(): Flight[] {
   return flying;
 }
 
-const at = (who: Person): React.CSSProperties => ({
+const at = (who: Somebody): React.CSSProperties => ({
   left: `${PLACES[who][0] / 6.4}%`,
   top: `${PLACES[who][1] / 6.4}%`,
 });
 
 type Asked = CardRequest & { table: string };
 type GuestProps = {
-  who: "bolat" | "dana";
+  who: GuestName;
   words: Words;
   desk: Desk | null;
   table?: string;
   state?: SeatState;
+  onPay: (who: GuestName) => Promise<unknown>;
 };
 
 /** A guest at the table. What is said about the request is what this guest's own wallet found out. */
-const Guest: React.FC<GuestProps> = ({ who, words: w, desk, table, state }) => {
+const Guest: React.FC<GuestProps> = ({ who, words: w, desk, table, state, onPay }) => {
   const [paying, setPaying] = useState<boolean>(false);
   const name = useRef<HTMLElement>(null);
   const requests = (desk?.requests ?? []) as Asked[];
@@ -83,14 +69,9 @@ const Guest: React.FC<GuestProps> = ({ who, words: w, desk, table, state }) => {
   const paid = state === "paid" || state === "over";
   const pay = async () => {
     setPaying(true);
-    try {
-      await world.pay(who);
-    } catch {
-      // The registry went down on the way. The request itself says so: "not checked yet".
-    } finally {
-      setPaying(false);
-      name.current?.focus({ preventScroll: true }); // the button is gone
-    }
+    await onPay(who);
+    setPaying(false);
+    name.current?.focus({ preventScroll: true }); // the button is gone
   };
   return (
     <div className={`${styles.seat} ${paid ? styles.seatPaid : ""}`} style={at(who)}>
@@ -123,24 +104,26 @@ const Guest: React.FC<GuestProps> = ({ who, words: w, desk, table, state }) => {
   );
 };
 
+type LiveTableProps = { words: Words; desks: Desks; onPay: GuestProps["onPay"] };
+
 /** The table of the last dinner, as Aliya's wallet rebuilds it from its own memos. */
-const LiveTable: React.FC<{ words: Words }> = ({ words: w }) => {
-  const [aliya, bolat, dana] = [useDesk("aliya"), useDesk("bolat"), useDesk("dana")];
+const LiveTable: React.FC<LiveTableProps> = ({ words: w, desks: { aliya, bolat, dana }, onPay }) => {
   const flying = useFlights();
   const board = useRef<HTMLDivElement>(null);
   const table = aliya?.tables[0];
   const share = table ? table.received / table.asked : 0;
   const full = share >= 1;
   const sum = table ? w.collected(zecText(table.received), zecText(table.asked)) : w.emptyTable;
-  const stateOf = (who: "bolat" | "dana") =>
-    table?.seats.find(({ address }) => address === world.wallets[who].address)?.state;
+  const stateOf = (who: GuestName) => table?.seats.find(({ address }) => address === world.wallets[who].address)?.state;
 
   const [bursting, setBursting] = useState<boolean>(false);
+  const celebrated = useRef<string | undefined>(full ? table?.id : undefined); // full before it was looked at
   useEffect(() => {
-    if (!full) {
+    if (!full || celebrated.current === table?.id) {
       setBursting(false);
       return;
     }
+    celebrated.current = table?.id;
     setBursting(true);
     const timer = setTimeout(() => setBursting(false), BURST_MS);
     return () => clearTimeout(timer);
@@ -195,8 +178,8 @@ const LiveTable: React.FC<{ words: Words }> = ({ words: w }) => {
           <span className={styles.face}>A</span>
           <strong>{NAMES.aliya}</strong>
         </div>
-        <Guest who="bolat" words={w} desk={bolat} table={table?.id} state={stateOf("bolat")} />
-        <Guest who="dana" words={w} desk={dana} table={table?.id} state={stateOf("dana")} />
+        <Guest who="bolat" words={w} desk={bolat} table={table?.id} state={stateOf("bolat")} onPay={onPay} />
+        <Guest who="dana" words={w} desk={dana} table={table?.id} state={stateOf("dana")} onPay={onPay} />
         <div className={`${styles.seat} ${styles.outsider}`} style={at("mallory")}>
           <span className={styles.face}>M</span>
           <strong>{NAMES.mallory}</strong>
