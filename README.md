@@ -11,7 +11,10 @@ _Dastarqan_ (дастарқан) is the Kazakh table that everybody shares.
 
 ## 1. Team
 
-Nurali Kuzhagaliev
+- Name: Nurali Kuzhagaliev
+  - Role: team lead, product and development
+- Name: Abylai Tabayev
+  - Role: team member
 
 ## 2. Project description
 
