@@ -163,8 +163,8 @@ Alice then registered a real testnet name and asked again, under it:
   [zcash-test-vectors](https://github.com/zcash/zcash-test-vectors). The idea of keeping a development profile apart in one
   folder comes from [zingo-petitions](https://github.com/AmanbaiulyAbussagit/zingo-petitions) (MIT).
 - **The playground's look:** the beams, the running numbers and the decoding text are adapted from
-  [Magic UI](https://magicui.design) (MIT, [notice](demo/playground/site/LICENSE-magicui.txt)); the fonts are Noto Serif
-  Display and Onest (SIL Open Font License, [texts](demo/playground/fonts)).
+  [Magic UI](https://magicui.design) (MIT, [notice](demo/playground/site/LICENSE-magicui.txt)); the fonts are Sofia Sans and Sofia
+  Sans Extra Condensed (SIL Open Font License, [text](demo/playground/fonts/OFL.txt)).
 - **AI:** Claude Code wrote code, tests and documents under the team's direction.
 
 License: [MIT](LICENSE).

@@ -112,7 +112,13 @@ const Site: React.FC = () => {
         </nav>
         <div className={styles.languages} role="group" aria-label="Language">
           {(["en", "ru"] as const).map((each) => (
-            <button key={each} type="button" aria-pressed={language === each} onClick={() => world.setLanguage(each)}>
+            <button
+              key={each}
+              type="button"
+              lang={each}
+              aria-pressed={language === each}
+              onClick={() => world.setLanguage(each)}
+            >
               {each === "en" ? "English" : "Русский"}
             </button>
           ))}

@@ -1,40 +1,40 @@
-/* Noto Serif Display and Onest, both under the SIL Open Font License (demo/playground/fonts). */
+/* Sofia Sans and Sofia Sans Extra Condensed, under the SIL Open Font License (demo/playground/fonts/OFL.txt). */
 @font-face {
-  font-family: "Noto Serif Display";
-  src: url("../fonts/noto-serif-display-cyrillic-wght-normal.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Sofia Sans Extra Condensed";
+  src: url("../fonts/sofia-sans-extra-condensed-cyrillic-wght-normal.woff2") format("woff2");
+  font-weight: 1 1000;
   font-display: swap;
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
 @font-face {
-  font-family: "Noto Serif Display";
-  src: url("../fonts/noto-serif-display-latin-wght-normal.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Sofia Sans Extra Condensed";
+  src: url("../fonts/sofia-sans-extra-condensed-latin-wght-normal.woff2") format("woff2");
+  font-weight: 1 1000;
   font-display: swap;
   unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212;
 }
 
 @font-face {
-  font-family: Onest;
-  src: url("../fonts/onest-cyrillic-ext-wght-normal.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Sofia Sans";
+  src: url("../fonts/sofia-sans-cyrillic-ext-wght-normal.woff2") format("woff2");
+  font-weight: 1 1000;
   font-display: swap;
   unicode-range: U+0460-052F;
 }
 
 @font-face {
-  font-family: Onest;
-  src: url("../fonts/onest-cyrillic-wght-normal.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Sofia Sans";
+  src: url("../fonts/sofia-sans-cyrillic-wght-normal.woff2") format("woff2");
+  font-weight: 1 1000;
   font-display: swap;
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
 @font-face {
-  font-family: Onest;
-  src: url("../fonts/onest-latin-wght-normal.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Sofia Sans";
+  src: url("../fonts/sofia-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 1 1000;
   font-display: swap;
   unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212;
 }
