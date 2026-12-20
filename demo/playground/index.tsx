@@ -22,6 +22,5 @@ if (query.has("wallet")) {
   import("./Wallet").then(({ default: Wallet }) => root.render(<Wallet />));
 } else {
   window.dastarqanWorld = createWorld();
-  window.dastarqanWorld.setLanguage(navigator.language.startsWith("ru") ? "ru" : "en");
   import("./site/Site").then(({ default: Site }) => root.render(<Site />));
 }
